@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RideFlow — Ride Hailing</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #080b12;
+      --panel: rgba(17, 24, 39, 0.74);
+      --panel-2: rgba(255, 255, 255, 0.05);
+      --stroke: rgba(255, 255, 255, 0.10);
+      --text: #f8fafc;
+      --muted: #9ca3af;
+      --green: #22c55e;
+      --green2: #16a34a;
+      --blue: #38bdf8;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(34,197,94,.15), transparent 28%),
+        radial-gradient(circle at 90% 20%, rgba(56,189,248,.13), transparent 30%),
+        radial-gradient(circle at 50% 100%, rgba(167,139,250,.10), transparent 35%),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .glass {
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.28);
+    }
+
+    .soft {
+      background: var(--panel-2);
+      border: 1px solid var(--stroke);
+    }
+
+    .brand-gradient {
+      background: linear-gradient(135deg, #86efac, #22c55e 55%, #38bdf8);
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .btn {
+      transition: .2s ease;
+      border: 1px solid rgba(255,255,255,.10);
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+    }
+
+    .btn:active { transform: translateY(0); }
+
+    .input {
+      width: 100%;
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,.055);
+      border: 1px solid rgba(255,255,255,.10);
+      outline: none;
+      color: white;
+      transition: .2s ease;
+    }
+
+    .input:focus {
+      border-color: rgba(34,197,94,.7);
+      box-shadow: 0 0 0 4px rgba(34,197,94,.10);
+    }
+
+    .input::placeholder { color: #6b7280; }
+
+    select.input option {
+      background: #111827;
+      color: white;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .03em;
+    }
+
+    .status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      box-shadow: 0 0 0 4px rgba(255,255,255,.035);
+    }
+
+    .REQUESTED { color:#fbbf24; background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.22); }
+    .ACCEPTED { color:#38bdf8; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.22); }
+    .IN_PROGRESS { color:#a78bfa; background:rgba(167,139,250,.12); border:1px solid rgba(167,139,250,.22); }
+    .COMPLETED { color:#4ade80; background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.22); }
+    .CANCELLED { color:#f87171; background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.22); }
+
+    .PENDING { color:#fbbf24; }
+    .FAILED { color:#f87171; }
+    .REFUNDED { color:#38bdf8; }
+
+    .nav-active {
+      background: rgba(34,197,94,.14);
+      color: #86efac;
+      border-color: rgba(34,197,94,.28) !important;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 1000;
+      min-width: 280px;
+      max-width: 420px;
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: .25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ride-card {
+      transition: .2s ease;
+    }
+
+    .ride-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,.18);
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(80px);
+      pointer-events: none;
+      opacity: .22;
+      z-index: -1;
+    }
+
+    @media (max-width: 900px) {
+      #sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 280px;
+        z-index: 50;
+        transform: translateX(-105%);
+        transition: .25s ease;
+      }
+      #sidebar.open { transform: translateX(0); }
+      #sidebarOverlay.show { display: block; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="orb w-72 h-72 bg-green-500 -top-16 -left-20"></div>
+  <div class="orb w-80 h-80 bg-sky-500 top-1/3 -right-28"></div>
+
+  <!-- AUTH SCREEN -->
+  <section id="authScreen" class="min-h-screen flex items-center justify-center p-5">
+    <div class="w-full max-w-6xl grid lg:grid-cols-2 overflow-hidden rounded-[30px] glass">
+      <div class="hidden lg:flex flex-col justify-between p-10 xl:p-14 relative overflow-hidden min-h-[700px]">
+        <div>
+          <div class="flex items-center gap-3">
+            <div class="h-11 w-11 rounded-2xl bg-green-400 text-black grid place-items-center font-black text-xl">R</div>
+            <div>
+              <div class="font-black text-xl tracking-tight">RideFlow</div>
+              <div class="text-xs text-gray-500">Move smarter. Arrive better.</div>
+            </div>
+          </div>
+
+          <div class="mt-24">
+            <p class="text-green-400 text-sm font-bold uppercase tracking-[0.28em]">Ride anywhere</p>
+            <h1 class="mt-5 text-5xl xl:text-6xl font-black leading-[1.04] tracking-tight">
+              Your city.<br />
+              <span class="brand-gradient">One beautiful ride.</span>
+            </h1>
+            <p class="mt-6 text-gray-400 max-w-lg leading-7">
+              A modern ride-hailing experience for riders and drivers, connected directly to your Spring Boot backend.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="soft rounded-2xl p-4">
+            <div class="text-xl font-black">24/7</div>
+            <div class="text-xs text-gray-500 mt-1">Ride requests</div>
+          </div>
+          <div class="soft rounded-2xl p-4">
+            <div class="text-xl font-black">Live</div>
+            <div class="text-xs text-gray-500 mt-1">Driver status</div>
+          </div>
+          <div class="soft rounded-2xl p-4">
+            <div class="text-xl font-black">Fast</div>
+            <div class="text-xs text-gray-500 mt-1">JWT auth</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-black/20 p-6 sm:p-10 xl:p-14 flex items-center">
+        <div class="w-full max-w-md mx-auto">
+          <div class="lg:hidden flex items-center gap-3 mb-10">
+            <div class="h-11 w-11 rounded-2xl bg-green-400 text-black grid place-items-center font-black text-xl">R</div>
+            <div class="font-black text-xl">RideFlow</div>
+          </div>
+
+          <div class="inline-flex p-1 rounded-xl soft mb-8 w-full">
+            <button id="loginTab" onclick="switchAuthTab('login')" class="flex-1 py-2.5 rounded-lg font-bold text-sm bg-white text-black">
+              Login
+            </button>
+            <button id="registerTab" onclick="switchAuthTab('register')" class="flex-1 py-2.5 rounded-lg font-bold text-sm text-gray-400">
+              Register
+            </button>
+          </div>
+
+          <form id="loginForm" onsubmit="login(event)">
+            <h2 class="text-3xl font-black tracking-tight">Welcome back</h2>
+            <p class="text-gray-500 mt-2 mb-8">Sign in to continue to your account.</p>
+
+            <div class="space-y-4">
+              <div>
+                <label class="text-sm text-gray-300 font-semibold">Email</label>
+                <input id="loginEmail" class="input mt-2" type="email" placeholder="you@example.com" required />
+              </div>
+              <div>
+                <label class="text-sm text-gray-300 font-semibold">Password</label>
+                <input id="loginPassword" class="input mt-2" type="password" placeholder="••••••••" required />
+              </div>
+            </div>
+
+            <button class="btn w-full mt-6 py-3.5 rounded-2xl bg-green-400 hover:bg-green-300 text-black font-black">
+              Sign in
+            </button>
+
+            <p class="text-xs text-gray-600 text-center mt-5">
+              Backend: http://localhost:8080
+            </p>
+          </form>
+
+          <form id="registerForm" class="hidden" onsubmit="register(event)">
+            <h2 class="text-3xl font-black tracking-tight">Create account</h2>
+            <p class="text-gray-500 mt-2 mb-8">Join as a rider or driver.</p>
+
+            <div class="space-y-4">
+              <div>
+                <label class="text-sm text-gray-300 font-semibold">Full name</label>
+                <input id="regName" class="input mt-2" placeholder="Alex Dahal" required />
+              </div>
+
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="text-sm text-gray-300 font-semibold">Email</label>
+                  <input id="regEmail" class="input mt-2" type="email" placeholder="you@example.com" required />
+                </div>
+                <div>
+                  <label class="text-sm text-gray-300 font-semibold">Phone</label>
+                  <input id="regPhone" class="input mt-2" placeholder="98XXXXXXXX" required />
+                </div>
+              </div>
+
+              <div>
+                <label class="text-sm text-gray-300 font-semibold">Password</label>
+                <input id="regPassword" class="input mt-2" type="password" placeholder="Create a strong password" required />
+              </div>
+
+              <div>
+                <label class="text-sm text-gray-300 font-semibold">Role</label>
+                <select id="regRole" class="input mt-2">
+                  <option value="RIDER">RIDER</option>
+                  <option value="DRIVER">DRIVER</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="btn w-full mt-6 py-3.5 rounded-2xl bg-green-400 hover:bg-green-300 text-black font-black">
+              Create account
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <section id="appScreen" class="hidden min-h-screen">
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/60 z-40"></div>
+
+    <aside id="sidebar" class="glass lg:fixed lg:left-0 lg:top-0 lg:bottom-0 lg:w-72 p-5 flex flex-col">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3 p-2">
+          <div class="h-11 w-11 rounded-2xl bg-green-400 text-black grid place-items-center font-black text-xl">R</div>
+          <div>
+            <div class="font-black text-xl">RideFlow</div>
+            <div class="text-[11px] text-gray-500">Premium mobility</div>
+          </div>
+        </div>
+        <button class="lg:hidden text-gray-500 text-2xl" onclick="toggleSidebar()">×</button>
+      </div>
+
+      <div class="soft rounded-2xl p-4 mt-6">
+        <div class="text-xs text-gray-500 uppercase tracking-widest">Signed in as</div>
+        <div id="sidebarRole" class="mt-2 font-black text-green-400">RIDER</div>
+      </div>
+
+      <nav class="mt-6 space-y-2">
+        <button data-page="dashboard" onclick="showPage('dashboard')" class="nav-item nav-active btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left">
+          <span>⌂</span><span class="font-semibold">Dashboard</span>
+        </button>
+        <button data-page="rides" onclick="showPage('rides')" class="nav-item btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-gray-400">
+          <span>◫</span><span class="font-semibold">My rides</span>
+        </button>
+        <button data-page="rideDetail" onclick="showPage('rideDetail')" class="nav-item btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-gray-400">
+          <span>◎</span><span class="font-semibold">Ride details</span>
+        </button>
+      </nav>
+
+      <div class="mt-auto">
+        <div class="soft rounded-2xl p-4 mb-4">
+          <div class="text-xs text-gray-500">API Status</div>
+          <div class="flex items-center gap-2 mt-2 text-sm">
+            <span class="h-2 w-2 bg-green-400 rounded-full"></span>
+            <span>localhost:8080</span>
+          </div>
+        </div>
+        <button onclick="logout()" class="btn w-full py-3 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 font-bold">
+          Log out
+        </button>
+      </div>
+    </aside>
+
+    <main class="lg:ml-72 min-h-screen">
+      <header class="sticky top-0 z-30 px-4 sm:px-6 py-4 border-b border-white/5 bg-[#080b12]/75 backdrop-blur-xl">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <button onclick="toggleSidebar()" class="lg:hidden h-10 w-10 rounded-xl soft">☰</button>
+            <div>
+              <div class="text-xs text-gray-500">RideFlow</div>
+              <h1 id="pageTitle" class="font-black text-lg">Dashboard</h1>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button onclick="refreshCurrentPage()" class="btn hidden sm:block px-4 py-2 rounded-xl soft text-sm font-semibold text-gray-300">
+              Refresh
+            </button>
+            <div class="h-10 w-10 rounded-full bg-gradient-to-br from-green-300 to-sky-400 text-black grid place-items-center font-black">
+              U
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="p-4 sm:p-6 xl:p-8 max-w-[1500px] mx-auto">
+        <!-- DASHBOARD -->
+        <section id="dashboardPage" class="page active">
+
+          <!-- RIDER -->
+          <div id="riderDashboard">
+            <div class="grid xl:grid-cols-[1.3fr_.7fr] gap-6">
+              <div class="glass rounded-[28px] p-5 sm:p-7">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p class="text-sm font-bold text-green-400 uppercase tracking-[0.22em]">Book a ride</p>
+                    <h2 class="text-3xl font-black mt-2">Where are you going?</h2>
+                    <p class="text-gray-500 mt-2">Enter pickup and destination coordinates and addresses.</p>
+                  </div>
+                  <div class="soft rounded-2xl px-4 py-3 text-right">
+                    <div class="text-xs text-gray-500">Fare formula</div>
+                    <div class="font-black text-green-400">Rs 50 + Rs 15/km</div>
+                  </div>
+                </div>
+
+                <form onsubmit="requestRide(event)" class="mt-8">
+                  <div class="grid md:grid-cols-2 gap-5">
+                    <div class="soft rounded-2xl p-5">
+                      <div class="flex items-center gap-3 mb-5">
+                        <span class="h-3 w-3 rounded-full bg-green-400"></span>
+                        <div class="font-black">Pickup</div>
+                      </div>
+                      <div class="space-y-3">
+                        <input id="pickupAddress" class="input" placeholder="Pickup address" required />
+                        <div class="grid grid-cols-2 gap-3">
+                          <input id="pickupLat" class="input" type="number" step="any" placeholder="Latitude" required />
+                          <input id="pickupLng" class="input" type="number" step="any" placeholder="Longitude" required />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="soft rounded-2xl p-5">
+                      <div class="flex items-center gap-3 mb-5">
+                        <span class="h-3 w-3 rounded-full bg-red-400"></span>
+                        <div class="font-black">Destination</div>
+                      </div>
+                      <div class="space-y-3">
+                        <input id="dropoffAddress" class="input" placeholder="Drop-off address" required />
+                        <div class="grid grid-cols-2 gap-3">
+                          <input id="dropoffLat" class="input" type="number" step="any" placeholder="Latitude" required />
+                          <input id="dropoffLng" class="input" type="number" step="any" placeholder="Longitude" required />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button class="btn mt-5 w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-green-400 text-black font-black">
+                    Request ride
+                  </button>
+                </form>
+              </div>
+
+              <div class="glass rounded-[28px] p-5 sm:p-7">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-sm text-gray-500">Active ride</div>
+                    <h3 class="text-2xl font-black mt-1">Current trip</h3>
+                  </div>
+                  <button onclick="loadMyRides()" class="text-sm text-green-400 font-bold">Refresh</button>
+                </div>
+                <div id="activeRideBox" class="mt-6 soft rounded-2xl p-5 min-h-[220px] flex items-center justify-center text-center text-gray-500">
+                  No active ride yet.
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 glass rounded-[28px] p-5 sm:p-7">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-sm text-gray-500">Recent activity</div>
+                  <h3 class="text-2xl font-black mt-1">Ride history</h3>
+                </div>
+                <button onclick="showPage('rides')" class="text-green-400 font-bold text-sm">View all →</button>
+              </div>
+              <div id="riderRecentRides" class="grid lg:grid-cols-2 2xl:grid-cols-3 gap-4 mt-6"></div>
+            </div>
+          </div>
+
+          <!-- DRIVER -->
+          <div id="driverDashboard" class="hidden">
+            <div class="grid xl:grid-cols-3 gap-6">
+              <div class="glass rounded-[28px] p-6">
+                <div class="text-sm text-gray-500">Driver status</div>
+                <h2 class="text-2xl font-black mt-1">Availability</h2>
+                <p class="text-gray-500 text-sm mt-2">Toggle to receive available ride requests.</p>
+                <button onclick="toggleAvailability()" id="availabilityBtn" class="btn w-full mt-6 py-4 rounded-2xl bg-white/5 font-black">
+                  Toggle availability
+                </button>
+              </div>
+
+              <div class="glass rounded-[28px] p-6 xl:col-span-2">
+                <div class="flex items-center justify-between gap-4">
+                  <div>
+                    <div class="text-sm text-gray-500">Location</div>
+                    <h2 class="text-2xl font-black mt-1">Update current position</h2>
+                  </div>
+                  <div class="hidden sm:block text-xs text-gray-600">Required before accepting nearby rides</div>
+                </div>
+
+                <form onsubmit="updateDriverLocation(event)" class="mt-6 grid sm:grid-cols-[1fr_1fr_auto] gap-3">
+                  <input id="driverLat" class="input" type="number" step="any" placeholder="Latitude" required />
+                  <input id="driverLng" class="input" type="number" step="any" placeholder="Longitude" required />
+                  <button class="btn px-6 rounded-xl bg-green-400 text-black font-black">Update</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="grid xl:grid-cols-[1.2fr_.8fr] gap-6 mt-6">
+              <div class="glass rounded-[28px] p-5 sm:p-7">
+                <div class="flex items-center justify-between gap-4">
+                  <div>
+                    <div class="text-sm text-gray-500">Nearby requests</div>
+                    <h3 class="text-2xl font-black mt-1">Available rides</h3>
+                  </div>
+                  <button onclick="loadAvailableRides()" class="text-green-400 font-bold text-sm">Refresh</button>
+                </div>
+                <div id="availableRides" class="space-y-4 mt-6"></div>
+              </div>
+
+              <div class="glass rounded-[28px] p-5 sm:p-7">
+                <div class="text-sm text-gray-500">Your current ride</div>
+                <h3 class="text-2xl font-black mt-1">Trip control</h3>
+                <div id="driverActiveRide" class="mt-6 soft rounded-2xl p-5 min-h-[250px] flex items-center justify-center text-center text-gray-500">
+                  No active ride assigned.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIDES -->
+        <section id="ridesPage" class="page">
+          <div class="glass rounded-[28px] p-5 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-sm text-gray-500">Account history</div>
+                <h2 class="text-3xl font-black mt-1">My rides</h2>
+              </div>
+              <button onclick="loadMyRides()" class="btn px-5 py-2.5 rounded-xl bg-green-400 text-black font-black text-sm">
+                Refresh rides
+              </button>
+            </div>
+            <div id="allRides" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4 mt-7"></div>
+          </div>
+        </section>
+
+        <!-- RIDE DETAIL -->
+        <section id="rideDetailPage" class="page">
+          <div class="grid xl:grid-cols-[1.2fr_.8fr] gap-6">
+            <div class="glass rounded-[28px] p-5 sm:p-7">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div class="text-sm text-gray-500">Selected ride</div>
+                  <h2 class="text-3xl font-black mt-1">Ride details</h2>
+                </div>
+                <div class="flex gap-2">
+                  <input id="rideDetailIdInput" class="input !w-36" placeholder="Ride ID" />
+                  <button onclick="loadRideDetailByInput()" class="btn px-4 rounded-xl bg-white/10 font-bold">Load</button>
+                </div>
+              </div>
+
+              <div id="rideDetailContent" class="mt-7 soft rounded-2xl p-5 min-h-[380px] flex items-center justify-center text-center text-gray-500">
+                Select a ride from your ride list or enter a ride ID.
+              </div>
+            </div>
+
+            <div class="glass rounded-[28px] p-5 sm:p-7">
+              <div class="text-sm text-gray-500">Payment</div>
+              <h3 class="text-2xl font-black mt-1">Payment status</h3>
+              <div id="paymentBox" class="mt-6 soft rounded-2xl p-5 min-h-[220px] flex items-center justify-center text-center text-gray-500">
+                Load a ride to view payment information.
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </section>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast glass rounded-2xl p-4">
+    <div id="toastTitle" class="font-black">Notice</div>
+    <div id="toastMessage" class="text-sm text-gray-400 mt-1"></div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8080";
+
+    const api = axios.create({
+      baseURL: API_BASE,
+      headers: { "Content-Type": "application/json" }
+    });
+
+    api.interceptors.request.use((config) => {
+      const token = localStorage.getItem("token");
+      if (token) config.headers.Authorization = `Bearer ${token}`;
+      return config;
+    });
+
+    api.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("role");
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    let currentRole = localStorage.getItem("role");
+    let selectedRideId = null;
+    let ridesCache = [];
+    let driverAvailable = false;
+
+    function getData(response) {
+      return response?.data?.data;
+    }
+
+    function getErrorMessage(error) {
+      return error?.response?.data?.message || error?.message || "Something went wrong.";
+    }
+
+    function toast(message, type = "success") {
+      const box = document.getElementById("toast");
+      const title = document.getElementById("toastTitle");
+      const body = document.getElementById("toastMessage");
+
+      title.textContent = type === "error" ? "Error" : "Success";
+      title.className = `font-black ${type === "error" ? "text-red-400" : "text-green-400"}`;
+      body.textContent = message;
+
+      box.classList.add("show");
+      setTimeout(() => box.classList.remove("show"), 3200);
+    }
+
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+      const loginTab = document.getElementById("loginTab");
+      const registerTab = document.getElementById("registerTab");
+
+      const active = ["bg-white", "text-black"];
+      const inactive = ["text-gray-400"];
+
+      if (tab === "login") {
+        loginForm.classList.remove("hidden");
+        registerForm.classList.add("hidden");
+
+        loginTab.classList.add(...active);
+        loginTab.classList.remove(...inactive);
+
+        registerTab.classList.remove(...active);
+        registerTab.classList.add(...inactive);
+      } else {
+        registerForm.classList.remove("hidden");
+        loginForm.classList.add("hidden");
+
+        registerTab.classList.add(...active);
+        registerTab.classList.remove(...inactive);
+
+        loginTab.classList.remove(...active);
+        loginTab.classList.add(...inactive);
+      }
+    }
+
+    function decodeJwtRole(token) {
+      try {
+        const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+
+        const possibleRole =
+          payload.role ||
+          payload.authority ||
+          payload.roles?.[0] ||
+          payload.authorities?.[0];
+
+        if (!possibleRole) return null;
+
+        return String(possibleRole).replace("ROLE_", "").toUpperCase();
+      } catch {
+        return null;
+      }
+    }
+
+    async function login(event) {
+      event.preventDefault();
+
+      try {
+        const response = await api.post("/api/auth/login", {
+          email: document.getElementById("loginEmail").value.trim(),
+          password: document.getElementById("loginPassword").value
+        });
+
+        const token = getData(response)?.token;
+
+        if (!token) {
+          throw new Error("Login succeeded but no token was found in response.data.data.token.");
+        }
+
+        const role = decodeJwtRole(token);
+
+        localStorage.setItem("token", token);
+
+        if (role) {
+          localStorage.setItem("role", role);
+          currentRole = role;
+        } else {
+          currentRole = localStorage.getItem("role") || "RIDER";
+        }
+
+        toast(response.data.message || "Logged in successfully.");
+        enterApp();
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    async function register(event) {
+      event.preventDefault();
+
+      const role = document.getElementById("regRole").value;
+
+      try {
+        const response = await api.post("/api/auth/register", {
+          name: document.getElementById("regName").value.trim(),
+          email: document.getElementById("regEmail").value.trim(),
+          password: document.getElementById("regPassword").value,
+          phone: document.getElementById("regPhone").value.trim(),
+          role
+        });
+
+        localStorage.setItem("role", role);
+        currentRole = role;
+
+        toast(response.data.message || "Registration successful. Please log in.");
+        document.getElementById("loginEmail").value = document.getElementById("regEmail").value;
+        switchAuthTab("login");
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("token");
+      localStorage.removeItem("role");
+      currentRole = null;
+      selectedRideId = null;
+      ridesCache = [];
+
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      switchAuthTab("login");
+      toast("Logged out.");
+    }
+
+    function enterApp() {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      currentRole = localStorage.getItem("role") || decodeJwtRole(token) || "RIDER";
+      localStorage.setItem("role", currentRole);
+
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      document.getElementById("sidebarRole").textContent = currentRole;
+
+      document.getElementById("riderDashboard").classList.toggle("hidden", currentRole !== "RIDER");
+      document.getElementById("driverDashboard").classList.toggle("hidden", currentRole !== "DRIVER");
+
+      showPage("dashboard");
+      loadMyRides();
+
+      if (currentRole === "DRIVER") {
+        loadAvailableRides();
+        loadDriverProfile();
+      }
+    }
+
+    function showPage(page) {
+      document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+
+      const map = {
+        dashboard: "dashboardPage",
+        rides: "ridesPage",
+        rideDetail: "rideDetailPage"
+      };
+
+      document.getElementById(map[page]).classList.add("active");
+
+      document.querySelectorAll(".nav-item").forEach(el => {
+        el.classList.toggle("nav-active", el.dataset.page === page);
+        el.classList.toggle("text-gray-400", el.dataset.page !== page);
+      });
+
+      const titleMap = {
+        dashboard: currentRole === "DRIVER" ? "Driver dashboard" : "Rider dashboard",
+        rides: "My rides",
+        rideDetail: "Ride details"
+      };
+
+      document.getElementById("pageTitle").textContent = titleMap[page];
+
+      if (page === "rides") loadMyRides();
+
+      if (window.innerWidth < 900) {
+        document.getElementById("sidebar").classList.remove("open");
+        document.getElementById("sidebarOverlay").classList.remove("show");
+      }
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("open");
+      document.getElementById("sidebarOverlay").classList.toggle("show");
+    }
+
+    async function refreshCurrentPage() {
+      await loadMyRides();
+
+      if (currentRole === "DRIVER") {
+        await loadAvailableRides();
+        await loadDriverProfile();
+      }
+
+      if (selectedRideId) {
+        await loadRideDetail(selectedRideId);
+      }
+
+      toast("Data refreshed.");
+    }
+
+    async function requestRide(event) {
+      event.preventDefault();
+
+      try {
+        const response = await api.post("/api/rides/request", {
+          pickupLatitude: Number(document.getElementById("pickupLat").value),
+          pickupLongitude: Number(document.getElementById("pickupLng").value),
+          pickupAddress: document.getElementById("pickupAddress").value.trim(),
+          dropoffLatitude: Number(document.getElementById("dropoffLat").value),
+          dropoffLongitude: Number(document.getElementById("dropoffLng").value),
+          dropoffAddress: document.getElementById("dropoffAddress").value.trim()
+        });
+
+        toast(response.data.message || "Ride requested successfully.");
+        event.target.reset();
+        await loadMyRides();
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    async function loadMyRides() {
+      try {
+        const response = await api.get("/api/rides/my-rides");
+        const data = getData(response);
+
+        ridesCache = Array.isArray(data) ? data : [];
+
+        renderAllRides();
+        renderActiveRide();
+
+        if (currentRole === "DRIVER") renderDriverActiveRide();
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    function getRideId(ride) {
+      return ride?.id ?? ride?.rideId;
+    }
+
+    function getRideStatus(ride) {
+      return ride?.status ?? ride?.rideStatus ?? "REQUESTED";
+    }
+
+    function getFare(ride) {
+      return ride?.fare ?? ride?.totalFare ?? ride?.amount ?? null;
+    }
+
+    function rideCard(ride) {
+      const id = getRideId(ride);
+      const status = getRideStatus(ride);
+      const pickup = ride?.pickupAddress ?? "Pickup";
+      const dropoff = ride?.dropoffAddress ?? "Destination";
+      const fare = getFare(ride);
+
+      return `
+        <button onclick="openRide(${JSON.stringify(id)})"
+          class="ride-card soft rounded-2xl p-5 text-left w-full">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-xs text-gray-500">Ride #${id ?? "—"}</div>
+              <div class="font-black mt-1">${escapeHtml(pickup)}</div>
+            </div>
+            <span class="status ${status}">${status}</span>
+          </div>
+
+          <div class="my-4 ml-1 border-l border-dashed border-white/15 pl-5 relative">
+            <div class="absolute -left-[5px] top-0 h-2.5 w-2.5 rounded-full bg-green-400"></div>
+            <div class="absolute -left-[5px] bottom-0 h-2.5 w-2.5 rounded-full bg-red-400"></div>
+            <div class="text-xs text-gray-500">to</div>
+            <div class="font-semibold mt-1">${escapeHtml(dropoff)}</div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-500">Open details</span>
+            <span class="font-black text-green-400">${fare != null ? `Rs ${fare}` : "→"}</span>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderAllRides() {
+      const all = document.getElementById("allRides");
+      const recent = document.getElementById("riderRecentRides");
+
+      if (!ridesCache.length) {
+        const empty = `<div class="text-gray-500 soft rounded-2xl p-8 text-center col-span-full">No rides found.</div>`;
+        all.innerHTML = empty;
+        recent.innerHTML = empty;
+        return;
+      }
+
+      all.innerHTML = ridesCache.map(rideCard).join("");
+      recent.innerHTML = ridesCache.slice(0, 6).map(rideCard).join("");
+    }
+
+    function renderActiveRide() {
+      const box = document.getElementById("activeRideBox");
+      if (!box) return;
+
+      const active = ridesCache.find(r => !["COMPLETED", "CANCELLED"].includes(getRideStatus(r)));
+
+      if (!active) {
+        box.innerHTML = `<div><div class="text-3xl mb-3">🚘</div><div>No active ride yet.</div></div>`;
+        return;
+      }
+
+      const id = getRideId(active);
+      const status = getRideStatus(active);
+
+      box.innerHTML = `
+        <div class="w-full text-left">
+          <div class="flex justify-between gap-3 items-start">
+            <div>
+              <div class="text-xs text-gray-500">Ride #${id}</div>
+              <div class="font-black text-xl mt-1">${escapeHtml(active.pickupAddress ?? "Pickup")}</div>
+            </div>
+            <span class="status ${status}">${status}</span>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-white/10">
+            <div class="text-xs text-gray-500">Destination</div>
+            <div class="font-semibold mt-1">${escapeHtml(active.dropoffAddress ?? "Destination")}</div>
+          </div>
+
+          <button onclick="openRide(${JSON.stringify(id)})" class="btn w-full mt-5 py-3 rounded-xl bg-green-400 text-black font-black">
+            View ride
+          </button>
+        </div>
+      `;
+    }
+
+    async function loadAvailableRides() {
+      const container = document.getElementById("availableRides");
+      container.innerHTML = `<div class="text-gray-500 soft rounded-2xl p-6 text-center">Loading rides...</div>`;
+
+      try {
+        const response = await api.get("/api/driver/available");
+        const data = getData(response);
+        const rides = Array.isArray(data) ? data : [];
+
+        if (!rides.length) {
+          container.innerHTML = `<div class="text-gray-500 soft rounded-2xl p-6 text-center">No available ride requests.</div>`;
+          return;
+        }
+
+        container.innerHTML = rides.map(ride => {
+          const id = getRideId(ride);
+          const status = getRideStatus(ride);
+
+          return `
+            <div class="soft rounded-2xl p-5">
+              <div class="flex justify-between gap-4">
+                <div>
+                  <div class="text-xs text-gray-500">Ride #${id}</div>
+                  <div class="font-black mt-1">${escapeHtml(ride.pickupAddress ?? "Pickup")}</div>
+                  <div class="text-sm text-gray-500 mt-1">→ ${escapeHtml(ride.dropoffAddress ?? "Destination")}</div>
+                </div>
+                <span class="status ${status}">${status}</span>
+              </div>
+
+              <button onclick="acceptRide(${JSON.stringify(id)})"
+                class="btn w-full mt-5 py-3 rounded-xl bg-green-400 text-black font-black">
+                Accept ride
+              </button>
+            </div>
+          `;
+        }).join("");
+      } catch (error) {
+        container.innerHTML = `<div class="text-red-400 soft rounded-2xl p-6 text-center">${escapeHtml(getErrorMessage(error))}</div>`;
+      }
+    }
+
+    async function acceptRide(id) {
+      try {
+        const response = await api.put(`/api/rides/${id}/accept`);
+        toast(response.data.message || "Ride accepted.");
+        await Promise.all([loadMyRides(), loadAvailableRides()]);
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    function renderDriverActiveRide() {
+      const box = document.getElementById("driverActiveRide");
+      const ride = ridesCache.find(r => ["ACCEPTED", "IN_PROGRESS"].includes(getRideStatus(r)));
+
+      if (!ride) {
+        box.innerHTML = `<div><div class="text-3xl mb-3">🛞</div><div>No active ride assigned.</div></div>`;
+        return;
+      }
+
+      const id = getRideId(ride);
+      const status = getRideStatus(ride);
+
+      let action = "";
+
+      if (status === "ACCEPTED") {
+        action = `
+          <button onclick="startRide(${JSON.stringify(id)})"
+            class="btn w-full mt-5 py-3 rounded-xl bg-sky-400 text-black font-black">
+            Start ride
+          </button>
+        `;
+      }
+
+      if (status === "IN_PROGRESS") {
+        action = `
+          <button onclick="completeRide(${JSON.stringify(id)})"
+            class="btn w-full mt-5 py-3 rounded-xl bg-green-400 text-black font-black">
+            Complete ride
+          </button>
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="w-full text-left">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-xs text-gray-500">Ride #${id}</div>
+              <div class="font-black text-xl mt-1">${escapeHtml(ride.pickupAddress ?? "Pickup")}</div>
+            </div>
+            <span class="status ${status}">${status}</span>
+          </div>
+
+          <div class="text-sm text-gray-400 mt-4">→ ${escapeHtml(ride.dropoffAddress ?? "Destination")}</div>
+          ${action}
+          <button onclick="cancelRide(${JSON.stringify(id)})" class="btn w-full mt-2 py-3 rounded-xl bg-red-500/10 text-red-400 font-bold">
+            Cancel ride
+          </button>
+        </div>
+      `;
+    }
+
+    async function startRide(id) {
+      try {
+        const response = await api.put(`/api/rides/${id}/start`);
+        toast(response.data.message || "Ride started.");
+        await loadMyRides();
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    async function completeRide(id) {
+      try {
+        const response = await api.put(`/api/rides/${id}/complete`);
+        toast(response.data.message || "Ride completed.");
+        await loadMyRides();
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    async function cancelRide(id) {
+      try {
+        const response = await api.put(`/api/rides/${id}/cancel`);
+        toast(response.data.message || "Ride cancelled.");
+        await loadMyRides();
+        if (selectedRideId == id) await loadRideDetail(id);
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    async function toggleAvailability() {
+      try {
+        const response = await api.put("/api/driver/availability");
+        driverAvailable = !driverAvailable;
+        renderAvailabilityButton();
+        toast(response.data.message || "Availability updated.");
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    function renderAvailabilityButton() {
+      const btn = document.getElementById("availabilityBtn");
+      btn.textContent = driverAvailable ? "● Available for rides" : "○ Not available";
+      btn.className = `btn w-full mt-6 py-4 rounded-2xl font-black ${
+        driverAvailable
+          ? "bg-green-400 text-black"
+          : "bg-white/5 text-gray-300"
+      }`;
+    }
+
+    async function loadDriverProfile() {
+      try {
+        const response = await api.get("/api/driver/profile");
+        const data = getData(response);
+
+        if (typeof data?.available === "boolean") {
+          driverAvailable = data.available;
+        } else if (typeof data?.availability === "boolean") {
+          driverAvailable = data.availability;
+        }
+
+        renderAvailabilityButton();
+      } catch {
+        renderAvailabilityButton();
+      }
+    }
+
+    async function updateDriverLocation(event) {
+      event.preventDefault();
+
+      const latitude = Number(document.getElementById("driverLat").value);
+      const longitude = Number(document.getElementById("driverLng").value);
+
+      try {
+        const response = await api.put(
+          `/api/driver/location?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}`
+        );
+
+        toast(response.data.message || "Location updated.");
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    function openRide(id) {
+      selectedRideId = id;
+      document.getElementById("rideDetailIdInput").value = id ?? "";
+      showPage("rideDetail");
+      loadRideDetail(id);
+    }
+
+    function loadRideDetailByInput() {
+      const id = document.getElementById("rideDetailIdInput").value.trim();
+      if (!id) {
+        toast("Enter a ride ID.", "error");
+        return;
+      }
+
+      selectedRideId = id;
+      loadRideDetail(id);
+    }
+
+    async function loadRideDetail(id) {
+      const content = document.getElementById("rideDetailContent");
+      const paymentBox = document.getElementById("paymentBox");
+
+      content.innerHTML = `<div class="text-gray-500">Loading ride...</div>`;
+      paymentBox.innerHTML = `<div class="text-gray-500">Loading payment...</div>`;
+
+      try {
+        const response = await api.get(`/api/rides/${id}`);
+        const ride = getData(response);
+        const status = getRideStatus(ride);
+        const fare = getFare(ride);
+
+        content.innerHTML = `
+          <div class="w-full text-left">
+            <div class="flex flex-wrap justify-between items-start gap-4">
+              <div>
+                <div class="text-xs text-gray-500">Ride #${getRideId(ride) ?? id}</div>
+                <div class="text-2xl font-black mt-1">${escapeHtml(ride?.pickupAddress ?? "Pickup")}</div>
+                <div class="text-gray-400 mt-2">→ ${escapeHtml(ride?.dropoffAddress ?? "Destination")}</div>
+              </div>
+              <span class="status ${status}">${status}</span>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4 mt-7">
+              <div class="soft rounded-2xl p-4">
+                <div class="text-xs text-gray-500">Pickup coordinates</div>
+                <div class="font-semibold mt-2">
+                  ${ride?.pickupLatitude ?? "—"}, ${ride?.pickupLongitude ?? "—"}
+                </div>
+              </div>
+
+              <div class="soft rounded-2xl p-4">
+                <div class="text-xs text-gray-500">Drop-off coordinates</div>
+                <div class="font-semibold mt-2">
+                  ${ride?.dropoffLatitude ?? "—"}, ${ride?.dropoffLongitude ?? "—"}
+                </div>
+              </div>
+
+              <div class="soft rounded-2xl p-4">
+                <div class="text-xs text-gray-500">Fare</div>
+                <div class="text-2xl font-black text-green-400 mt-1">
+                  ${fare != null ? `Rs ${fare}` : "—"}
+                </div>
+              </div>
+
+              <div class="soft rounded-2xl p-4">
+                <div class="text-xs text-gray-500">Status</div>
+                <div class="font-black mt-2">${status}</div>
+              </div>
+            </div>
+
+            ${
+              !["COMPLETED", "CANCELLED"].includes(status)
+                ? `<button onclick="cancelRide(${JSON.stringify(id)})"
+                    class="btn mt-5 px-5 py-3 rounded-xl bg-red-500/10 text-red-400 font-bold">
+                    Cancel ride
+                   </button>`
+                : ""
+            }
+          </div>
+        `;
+
+        await loadPayment(id, status);
+      } catch (error) {
+        content.innerHTML = `<div class="text-red-400">${escapeHtml(getErrorMessage(error))}</div>`;
+        paymentBox.innerHTML = `<div class="text-gray-500">Payment unavailable.</div>`;
+      }
+    }
+
+    async function loadPayment(id, rideStatus) {
+      const paymentBox = document.getElementById("paymentBox");
+
+      try {
+        const response = await api.get(`/api/payments/ride/${id}`);
+        const payment = getData(response);
+
+        paymentBox.innerHTML = paymentMarkup(id, rideStatus, payment);
+      } catch (error) {
+        const notFound = error?.response?.status === 404;
+
+        if (notFound || rideStatus === "COMPLETED") {
+          paymentBox.innerHTML = paymentMarkup(id, rideStatus, null);
+        } else {
+          paymentBox.innerHTML = `
+            <div class="text-left w-full">
+              <div class="text-red-400 font-bold">Could not load payment</div>
+              <div class="text-sm text-gray-500 mt-2">${escapeHtml(getErrorMessage(error))}</div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function paymentMarkup(id, rideStatus, payment) {
+      const status = payment?.status ?? payment?.paymentStatus ?? "PENDING";
+      const method = payment?.paymentMethod ?? "CASH";
+      const amount = payment?.amount ?? payment?.fare ?? null;
+
+      return `
+        <div class="text-left w-full">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs text-gray-500">Status</div>
+              <div class="text-xl font-black mt-1 ${status}">${status}</div>
+            </div>
+            <div class="soft rounded-xl px-3 py-2 text-xs font-bold">${escapeHtml(method)}</div>
+          </div>
+
+          <div class="mt-5 pt-5 border-t border-white/10">
+            <div class="text-xs text-gray-500">Amount</div>
+            <div class="text-3xl font-black text-green-400 mt-1">
+              ${amount != null ? `Rs ${amount}` : "—"}
+            </div>
+          </div>
+
+          ${
+            currentRole === "RIDER" && rideStatus === "COMPLETED" && status !== "COMPLETED"
+              ? `<button onclick="payRide(${JSON.stringify(id)})"
+                  class="btn w-full mt-6 py-3.5 rounded-xl bg-green-400 text-black font-black">
+                  Pay with cash
+                 </button>`
+              : ""
+          }
+
+          ${
+            rideStatus !== "COMPLETED"
+              ? `<div class="mt-5 text-xs text-gray-500">Payment becomes available after the ride is completed.</div>`
+              : ""
+          }
+        </div>
+      `;
+    }
+
+    async function payRide(id) {
+      try {
+        const response = await api.post(`/api/payments/pay/${id}?paymentMethod=CASH`);
+        toast(response.data.message || "Payment completed.");
+        await loadRideDetail(id);
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    // Start application
+    if (localStorage.getItem("token")) {
+      enterApp();
+    }
+  </script>
+</body>
+</html>

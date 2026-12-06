@@ -20,11 +20,13 @@ import com.UberBackend.enums.Role;
 import com.UberBackend.repository.DriverProfileRepository;
 import com.UberBackend.repository.RideRepository;
 import com.UberBackend.repository.UserRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 
 
 @RestController
 @RequestMapping("/api/v1/admin")
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
 

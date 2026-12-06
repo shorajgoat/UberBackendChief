@@ -21,6 +21,7 @@ import com.UberBackend.dto.RideRequestDto;
 import com.UberBackend.dto.RideResponseDto;
 import com.UberBackend.service.RideService;
 import com.UberBackend.utils.JwtUtil;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/rides")
@@ -36,7 +37,7 @@ public class RideController {
 	    @PostMapping("/book")
 	    public ResponseEntity<ApiResponseDto<RideResponseDto>> bookRide(
 	            @RequestHeader("Authorization") String authHeader,
-	            @RequestBody RideRequestDto dto) {
+	            @Valid @RequestBody RideRequestDto dto) {
 	        String email = extractEmail(authHeader);
 	        RideResponseDto response = rideService.bookRide(email, dto);
 	        return ResponseEntity

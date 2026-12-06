@@ -15,6 +15,8 @@ import com.UberBackend.exceptions.*;
 import com.UberBackend.repository.DriverProfileRepository;
 import com.UberBackend.repository.UserRepository;
 import com.UberBackend.repository.VehicleRepository;
+import com.UberBackend.repository.DriverLocationRepository;
+import com.UberBackend.Entity.DriverLocation;
 
 @Service
 public class DriverService{
@@ -24,6 +26,8 @@ public class DriverService{
 	private VehicleRepository vehicleRepo;
 	@Autowired
 	private DriverProfileRepository driverRepo;
+	@Autowired
+	private DriverLocationRepository locationRepo;
 	public DriverProfileResponseDto mapToDto(DriverProfile profile,Vehicle vehicle) {
 	DriverProfileResponseDto dto=new DriverProfileResponseDto();
 	dto.setColour(vehicle.getColour());
@@ -44,7 +48,7 @@ public class DriverService{
 	public  DriverProfileResponseDto register(String email,DriverProfileRequestDto dto) {
 		User user=userRepo.findByEmail(email).orElseThrow(()->new ResourceNotFoundException("User cant be found"));
 		if(user.getRole()!=Role.USER) {
-			throw new InvalidCredentialsException("Only Driver can create Driver's accound");
+			throw new InvalidCredentialsException("Only riders can register as drivers");
 		}
 		if(vehicleRepo.existsByPlateNumber(dto.getPlateNumber())){
 			throw new DuplicateResourceException("Vehicle of This plate number is aldready used");
@@ -55,7 +59,10 @@ public class DriverService{
 		DriverProfile profile=new DriverProfile();
 		profile.setUser(user);
 		profile.setLicense(dto.getLicenseNumber());
+		profile.setStatus(DriverStatus.PENDING);
 		driverRepo.save(profile);
+		user.setRole(Role.DRIVER);
+		userRepo.save(user);
 		Vehicle vehicle =new Vehicle();
 		vehicle.setDriverProfile(profile);
 		vehicle.setColour(dto.getColour());
@@ -63,6 +70,12 @@ public class DriverService{
 		vehicle.setPlateNumber(dto.getPlateNumber());
 		vehicle.setVehicleType(dto.getVehicleType());
 		vehicleRepo.save(vehicle);
+		DriverLocation location = new DriverLocation();
+		location.setUser(user);
+		location.setLatitude(0.0);
+		location.setLongitude(0.0);
+		location.setIsAvailable(false);
+		locationRepo.save(location);
 		
 		return mapToDto(profile,vehicle);
 	}

@@ -2,6 +2,7 @@ package com.UberBackend.service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.math.BigDecimal;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -37,7 +38,10 @@ public class PaymentService {
 
     // Top up wallet
     @Transactional
-    public Double topUpWallet(String email, Double amount) {
+    public BigDecimal topUpWallet(String email, BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidCredentialsException("Top-up amount must be positive");
+        }
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -45,14 +49,14 @@ public class PaymentService {
                 .orElse(new Wallet());
         wallet.setUser(user);
         wallet.setBalance(wallet.getBalance() == null ?
-                amount : wallet.getBalance() + amount);
+                amount : wallet.getBalance().add(amount));
         walletRepo.save(wallet);
 
         return wallet.getBalance();
     }
 
     // Get wallet balance
-    public Double getBalance(String email) {
+    public BigDecimal getBalance(String email) {
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -82,11 +86,15 @@ public class PaymentService {
         Wallet wallet = walletRepo.findByUserId(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
 
-        if (wallet.getBalance() < ride.getFare()) {
+        if (wallet.getBalance().compareTo(ride.getFare()) < 0) {
             throw new InvalidCredentialsException("Insufficient wallet balance");
         }
 
-        wallet.setBalance(wallet.getBalance() - ride.getFare());
+        if (paymentRepo.findByRideId(rideId).isPresent()) {
+            throw new InvalidCredentialsException("Payment already exists for this ride");
+        }
+
+        wallet.setBalance(wallet.getBalance().subtract(ride.getFare()));
         walletRepo.save(wallet);
 
         Payment payment = new Payment();
@@ -101,14 +109,20 @@ public class PaymentService {
 
     // Refund payment on cancellation
     @Transactional
-    public PaymentResponseDto refundPayment(Long rideId) {
+    public PaymentResponseDto refundPayment(String email, Long rideId) {
         Payment payment = paymentRepo.findByRideId(rideId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+        if (!payment.getUser().getEmail().equals(email)) {
+            throw new InvalidCredentialsException("You cannot refund another rider's payment");
+        }
+        if (payment.getStatus() == PaymentStatus.REFUNDED) {
+            throw new InvalidCredentialsException("Payment has already been refunded");
+        }
 
         Wallet wallet = walletRepo.findByUserId(payment.getUser().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
 
-        wallet.setBalance(wallet.getBalance() + payment.getAmount());
+        wallet.setBalance(wallet.getBalance().add(payment.getAmount()));
         walletRepo.save(wallet);
 
         payment.setStatus(PaymentStatus.REFUNDED);

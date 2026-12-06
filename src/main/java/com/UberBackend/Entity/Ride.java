@@ -14,6 +14,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.PrePersist;
+import java.math.BigDecimal;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name="rides")
@@ -40,24 +44,31 @@ private double dropLongitude;
 
 
 @Enumerated(EnumType.STRING)
+@JdbcTypeCode(SqlTypes.VARCHAR)
 @Column(nullable=false)
 private RideStatus rideStatus;
 @Column(nullable=false)
 private String pickUpAddress;
 @Column(nullable=false)
 private String dropAddress;
-private double fare;
+private BigDecimal fare;
 private double distancekm;
 private LocalDateTime requestedAt;
 private LocalDateTime startedAt;
 private LocalDateTime completedAt;
+
+@PrePersist
+public void onCreate() {
+	this.requestedAt = LocalDateTime.now();
+	this.rideStatus = RideStatus.REQUESTED;
+}
 
 public Ride() {
 	
 }
 
 public Ride(User user, User driver, double pickupLatitude, double pickupLongitude, double dropLatitude,
-		double dropLongitude, RideStatus rideStatus, double fare, double distancekm, LocalDateTime requestedAt,
+		double dropLongitude, RideStatus rideStatus, BigDecimal fare, double distancekm, LocalDateTime requestedAt,
 		LocalDateTime startedAt, LocalDateTime completedAt) {
 	this.user = user;
 	driver = driver;
@@ -131,11 +142,11 @@ public void setRideStatus(RideStatus rideStatus) {
 	this.rideStatus = rideStatus;
 }
 
-public double getFare() {
+public BigDecimal getFare() {
 	return fare;
 }
 
-public void setFare(double fare) {
+public void setFare(BigDecimal fare) {
 	this.fare = fare;
 }
 

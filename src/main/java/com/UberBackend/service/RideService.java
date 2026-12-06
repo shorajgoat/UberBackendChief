@@ -3,12 +3,14 @@ package com.UberBackend.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.math.BigDecimal;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.UberBackend.repository.DriverLocationRepository;
+import com.UberBackend.repository.DriverProfileRepository;
 import com.UberBackend.repository.RideRepository;
 import com.UberBackend.repository.UserRepository;
 import com.UberBackend.utils.HaversineUtil;
@@ -33,6 +35,8 @@ public class RideService {
 	private DriverLocationRepository locationRepo;
 	@Autowired
 	private HaversineUtil haversineUtil;
+	@Autowired
+	private DriverProfileRepository driverProfileRepo;
 	
 	
 private RideResponseDto mapToDto(Ride ride) {
@@ -83,6 +87,14 @@ private User findNearestDriver(double pickupLat, double pickupLon) {
     double minDistance = Double.MAX_VALUE;
 
     for (DriverLocation dl : availableDrivers) {
+        if (dl.getUser().getRole() != Role.DRIVER) {
+            continue;
+        }
+        if (driverProfileRepo.findByUserId(dl.getUser().getId())
+                .map(profile -> profile.getStatus() != DriverStatus.APPROVED)
+                .orElse(true)) {
+            continue;
+        }
         double dist = haversineUtil.calculateDistance(
                 pickupLat, pickupLon,
                 dl.getLatitude(), dl.getLongitude()
@@ -92,15 +104,18 @@ private User findNearestDriver(double pickupLat, double pickupLon) {
             nearest = dl;
         }
     }
-
+    if (nearest == null) {
+        throw new ResourceNotFoundException("No approved drivers available nearby");
+    }
     return nearest.getUser();
 }
 
-private double calculateFare(double distanceKm) {
-    double baseFare = 50.0;
-    double perKmRate = 12.0;
-    return baseFare + (distanceKm * perKmRate);
-}    public RideResponseDto bookRide(String riderEmail, RideRequestDto dto) {
+private BigDecimal calculateFare(double distanceKm) {
+    BigDecimal baseFare = new BigDecimal("50.00");
+    BigDecimal perKmRate = new BigDecimal("12.00");
+    return baseFare.add(perKmRate.multiply(BigDecimal.valueOf(distanceKm))).setScale(2, java.math.RoundingMode.HALF_UP);
+}    @Transactional
+public RideResponseDto bookRide(String riderEmail, RideRequestDto dto) {
 
     User rider = userRepo.findByEmail(riderEmail)
             .orElseThrow(() -> new ResourceNotFoundException("Rider not found"));
@@ -110,12 +125,16 @@ private double calculateFare(double distanceKm) {
             dto.getDropLatitude(), dto.getDropLongitude()
     );
 
-    double fare = calculateFare(distance);
+    BigDecimal fare = calculateFare(distance);
 
     User nearestDriver = findNearestDriver(
             dto.getPickupLatitude(),
             dto.getPickupLongitude()
     );
+    DriverLocation nearestLocation = locationRepo.findByUserId(nearestDriver.getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Driver location not found"));
+    nearestLocation.setIsAvailable(false);
+    locationRepo.save(nearestLocation);
 
     Ride ride = new Ride();
     ride.setUser(rider);
@@ -161,7 +180,15 @@ public RideResponseDto completeRide(String driverEmail, Long rideId) {
     validateDriverForRide(driverEmail, ride);
     ride.setRideStatus(RideStatus.COMPLETED);
     ride.setCompletedAt(LocalDateTime.now());
-    rideRepo.save(ride); 
+    rideRepo.save(ride);
+    locationRepo.findByUserId(ride.getDriver().getId()).ifPresent(location -> {
+        location.setIsAvailable(true);
+        locationRepo.save(location);
+    });
+    driverProfileRepo.findByUserId(ride.getDriver().getId()).ifPresent(profile -> {
+        profile.setTotalRides(profile.getTotalRides() + 1);
+        driverProfileRepo.save(profile);
+    });
     return mapToDto(ride);
 }
 
@@ -174,9 +201,22 @@ public RideResponseDto cancelRide(String email, Long rideId) {
     if (ride.getRideStatus() == RideStatus.COMPLETED) {
         throw new InvalidCredentialsException("Cannot cancel a completed ride");
     }
+    if (ride.getUser() != null && ride.getUser().getEmail().equals(email)) {
+        // Rider cancellation is allowed.
+    } else if (ride.getDriver() != null && ride.getDriver().getEmail().equals(email)) {
+        // Assigned-driver cancellation is allowed.
+    } else {
+        throw new InvalidCredentialsException("You are not allowed to cancel this ride");
+    }
 
     ride.setRideStatus(RideStatus.CANCELLED);
     rideRepo.save(ride);
+    if (ride.getDriver() != null) {
+        locationRepo.findByUserId(ride.getDriver().getId()).ifPresent(location -> {
+            location.setIsAvailable(true);
+            locationRepo.save(location);
+        });
+    }
     return mapToDto(ride);
 }
 

@@ -1,11 +1,13 @@
 package com.UberBackend.dto;
 
+import jakarta.validation.constraints.NotBlank;
+
 public class DriverProfileRequestDto {
-	private String licenseNumber;
-	private String model;
-	private String plateNumber;
-	private String colour;
-	private String vehicleType;
+	@NotBlank private String licenseNumber;
+	@NotBlank private String model;
+	@NotBlank private String plateNumber;
+	@NotBlank private String colour;
+	@NotBlank private String vehicleType;
 	
 	public DriverProfileRequestDto() {
 		

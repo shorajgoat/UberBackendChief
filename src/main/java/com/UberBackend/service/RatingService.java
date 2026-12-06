@@ -39,6 +39,9 @@ public class RatingService {
         if (ride.getRideStatus() != RideStatus.COMPLETED) {
             throw new InvalidCredentialsException("Can only rate completed rides");
         }
+        if (!ride.getUser().getEmail().equals(email)) {
+            throw new InvalidCredentialsException("Only the rider of this ride can submit this rating");
+        }
 
         if (ratingRepo.findByRideId(ride.getId()).isPresent()) {
             throw new DuplicateResourceException("Rating already submitted for this ride");

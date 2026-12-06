@@ -1,6 +1,7 @@
 package com.UberBackend.dto;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 import com.UberBackend.enums.PaymentStatus;
 
@@ -10,7 +11,7 @@ public class PaymentResponseDto {
     private Long id;
     private Long rideId;
     private String riderName;
-    private Double amount;
+    private BigDecimal amount;
     private PaymentStatus status;
     private LocalDateTime createdAt;
 
@@ -26,9 +27,9 @@ public class PaymentResponseDto {
 
     public String getRiderName() { return riderName; }
     public void setRiderName(String riderName) { this.riderName = riderName; }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
 
-    public Double getAmount() { return amount; }
-    public void setAmount(Double amount) { this.amount = amount; }
 
     public PaymentStatus getStatus() { return status; }
     public void setStatus(PaymentStatus status) { this.status = status; }

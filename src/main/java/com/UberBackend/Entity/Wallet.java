@@ -11,6 +11,8 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name="wallets")
@@ -24,13 +26,17 @@ public class Wallet {
     private User user;
 
     @Column(nullable = false)
-    private Double balance;
+    private BigDecimal balance;
+    @Version
+    private Long version;
 
     private LocalDateTime updatedAt;
 
     @PrePersist
     public void onCreate() {
-        this.balance = 0.0;
+        if (this.balance == null) {
+            this.balance = BigDecimal.ZERO;
+        }
         this.updatedAt = LocalDateTime.now();
     }
 
@@ -47,9 +53,9 @@ public class Wallet {
 
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
+    public java.math.BigDecimal getBalance() { return balance; }
+    public void setBalance(java.math.BigDecimal balance) { this.balance = balance; }
 
-    public Double getBalance() { return balance; }
-    public void setBalance(Double balance) { this.balance = balance; }
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }

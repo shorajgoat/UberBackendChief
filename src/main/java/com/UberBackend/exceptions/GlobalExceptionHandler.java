@@ -6,6 +6,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.UberBackend.dto.ApiResponseDto;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.validation.FieldError;
+import org.springframework.security.access.AccessDeniedException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -25,6 +28,22 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiResponseDto<Void>>handlenotfound(ResourceNotFoundException ex){
 		return ResponseEntity.status(HttpStatus.NOT_FOUND)
 				.body(ApiResponseDto.failure(ex.getMessage()));
+	}
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<ApiResponseDto<Void>> handleValidation(MethodArgumentNotValidException ex) {
+		String message = ex.getBindingResult().getFieldErrors().stream()
+				.map(FieldError::getDefaultMessage)
+				.distinct()
+				.reduce((a, b) -> a + "; " + b)
+				.orElse("Validation failed");
+		return ResponseEntity.badRequest().body(ApiResponseDto.failure(message));
+	}
+
+	@ExceptionHandler(AccessDeniedException.class)
+	public ResponseEntity<ApiResponseDto<Void>> handleAccessDenied(AccessDeniedException ex) {
+		return ResponseEntity.status(HttpStatus.FORBIDDEN)
+				.body(ApiResponseDto.failure("You do not have permission"));
 	}
 	
 	@ExceptionHandler(Exception.class)

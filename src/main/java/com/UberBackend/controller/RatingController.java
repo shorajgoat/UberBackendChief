@@ -10,6 +10,7 @@ import com.UberBackend.dto.RatingRequestDto;
 import com.UberBackend.dto.RatingResponseDto;
 import com.UberBackend.service.RatingService;
 import com.UberBackend.utils.JwtUtil;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/ratings")
@@ -25,7 +26,7 @@ public class RatingController {
     @PostMapping("/submit")
     public ResponseEntity<ApiResponseDto<RatingResponseDto>> submitRating(
             @RequestHeader("Authorization") String authHeader,
-            @RequestBody RatingRequestDto dto) {
+            @Valid @RequestBody RatingRequestDto dto) {
         String email = extractEmail(authHeader);
         RatingResponseDto response = ratingService.submitRating(email, dto);
         return ResponseEntity.ok(ApiResponseDto.success("Rating submitted", response));

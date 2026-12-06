@@ -1,10 +1,14 @@
 package com.UberBackend.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
 public class RatingRequestDto {
 
-    private Long rideId;
-    private Integer driverRating;
-    private Integer riderRating;
+    @NotNull private Long rideId;
+    @NotNull @Min(1) @Max(5) private Integer driverRating;
+    @NotNull @Min(1) @Max(5) private Integer riderRating;
     private String driverComment;
     private String riderComment;
 

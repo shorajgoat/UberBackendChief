@@ -16,9 +16,13 @@ import com.UberBackend.dto.ApiResponseDto;
 import com.UberBackend.dto.PaymentResponseDto;
 import com.UberBackend.service.PaymentService;
 import com.UberBackend.utils.JwtUtil;
+import java.math.BigDecimal;
+import jakarta.validation.constraints.DecimalMin;
+import org.springframework.validation.annotation.Validated;
 
 
 @RestController
+@Validated
 @RequestMapping("/api/v1/payments")
 public class PaymentController {
 	
@@ -31,20 +35,20 @@ public class PaymentController {
 
 	    // Top up wallet
 	    @PostMapping("/topup")
-	    public ResponseEntity<ApiResponseDto<Double>> topUp(
+	    public ResponseEntity<ApiResponseDto<BigDecimal>> topUp(
 	            @RequestHeader("Authorization") String authHeader,
-	            @RequestParam Double amount) {
+	            @RequestParam @DecimalMin("0.01") BigDecimal amount) {
 	        String email = extractEmail(authHeader);
-	        Double balance = paymentService.topUpWallet(email, amount);
+	        BigDecimal balance = paymentService.topUpWallet(email, amount);
 	        return ResponseEntity.ok(ApiResponseDto.success("Wallet topped up", balance));
 	    }
 
 	    // Get wallet balance
 	    @GetMapping("/balance")
-	    public ResponseEntity<ApiResponseDto<Double>> getBalance(
+	    public ResponseEntity<ApiResponseDto<BigDecimal>> getBalance(
 	            @RequestHeader("Authorization") String authHeader) {
 	        String email = extractEmail(authHeader);
-	        Double balance = paymentService.getBalance(email);
+	        BigDecimal balance = paymentService.getBalance(email);
 	        return ResponseEntity.ok(ApiResponseDto.success("Wallet balance", balance));
 	    }
 
@@ -61,8 +65,10 @@ public class PaymentController {
 	    // Refund payment
 	    @PostMapping("/refund/{rideId}")
 	    public ResponseEntity<ApiResponseDto<PaymentResponseDto>> refundPayment(
+	            @RequestHeader("Authorization") String authHeader,
 	            @PathVariable Long rideId) {
-	        PaymentResponseDto response = paymentService.refundPayment(rideId);
+	        String email = extractEmail(authHeader);
+	        PaymentResponseDto response = paymentService.refundPayment(email, rideId);
 	        return ResponseEntity.ok(ApiResponseDto.success("Payment refunded", response));
 	    }
 

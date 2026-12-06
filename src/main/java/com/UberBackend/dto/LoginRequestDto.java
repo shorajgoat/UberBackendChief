@@ -1,9 +1,11 @@
 package com.UberBackend.dto;
 
+import jakarta.validation.constraints.NotBlank;
+
 public class LoginRequestDto {
 private String email;
 private String phoneNo;
-private String password;
+@NotBlank private String password;
 
 
 public LoginRequestDto() {

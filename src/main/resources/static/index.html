@@ -114,7 +114,7 @@
 
     .REQUESTED { color:#fbbf24; background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.22); }
     .ACCEPTED { color:#38bdf8; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.22); }
-    .IN_PROGRESS { color:#a78bfa; background:rgba(167,139,250,.12); border:1px solid rgba(167,139,250,.22); }
+    .STARTED { color:#a78bfa; background:rgba(167,139,250,.12); border:1px solid rgba(167,139,250,.22); }
     .COMPLETED { color:#4ade80; background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.22); }
     .CANCELLED { color:#f87171; background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.22); }
 
@@ -262,14 +262,14 @@
               Sign in
             </button>
 
-            <p class="text-xs text-gray-600 text-center mt-5">
-              Backend: http://localhost:8080
+            <p class="text-xs text-gray-500 text-center mt-5">
+              <span id="authApiStatus">Checking backend connection…</span>
             </p>
           </form>
 
           <form id="registerForm" class="hidden" onsubmit="register(event)">
             <h2 class="text-3xl font-black tracking-tight">Create account</h2>
-            <p class="text-gray-500 mt-2 mb-8">Join as a rider or driver.</p>
+            <p class="text-gray-500 mt-2 mb-8">Create a rider account. You can apply to become a driver after signing in.</p>
 
             <div class="space-y-4">
               <div>
@@ -290,15 +290,7 @@
 
               <div>
                 <label class="text-sm text-gray-300 font-semibold">Password</label>
-                <input id="regPassword" class="input mt-2" type="password" placeholder="Create a strong password" required />
-              </div>
-
-              <div>
-                <label class="text-sm text-gray-300 font-semibold">Role</label>
-                <select id="regRole" class="input mt-2">
-                  <option value="RIDER">RIDER</option>
-                  <option value="DRIVER">DRIVER</option>
-                </select>
+                <input id="regPassword" class="input mt-2" type="password" minlength="6" placeholder="At least 6 characters" required />
               </div>
             </div>
 
@@ -348,8 +340,8 @@
         <div class="soft rounded-2xl p-4 mb-4">
           <div class="text-xs text-gray-500">API Status</div>
           <div class="flex items-center gap-2 mt-2 text-sm">
-            <span class="h-2 w-2 bg-green-400 rounded-full"></span>
-            <span>localhost:8080</span>
+            <span id="apiStatusDot" class="h-2 w-2 bg-gray-500 rounded-full"></span>
+            <span id="apiStatusText" aria-live="polite">Checking…</span>
           </div>
         </div>
         <button onclick="logout()" class="btn w-full py-3 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 font-bold">
@@ -396,7 +388,7 @@
                   </div>
                   <div class="soft rounded-2xl px-4 py-3 text-right">
                     <div class="text-xs text-gray-500">Fare formula</div>
-                    <div class="font-black text-green-400">Rs 50 + Rs 15/km</div>
+                    <div class="font-black text-green-400">Rs 50 + Rs 12/km</div>
                   </div>
                 </div>
 
@@ -410,8 +402,8 @@
                       <div class="space-y-3">
                         <input id="pickupAddress" class="input" placeholder="Pickup address" required />
                         <div class="grid grid-cols-2 gap-3">
-                          <input id="pickupLat" class="input" type="number" step="any" placeholder="Latitude" required />
-                          <input id="pickupLng" class="input" type="number" step="any" placeholder="Longitude" required />
+                          <input id="pickupLat" class="input" type="number" min="-90" max="90" step="any" placeholder="Latitude" required />
+                          <input id="pickupLng" class="input" type="number" min="-180" max="180" step="any" placeholder="Longitude" required />
                         </div>
                       </div>
                     </div>
@@ -424,8 +416,8 @@
                       <div class="space-y-3">
                         <input id="dropoffAddress" class="input" placeholder="Drop-off address" required />
                         <div class="grid grid-cols-2 gap-3">
-                          <input id="dropoffLat" class="input" type="number" step="any" placeholder="Latitude" required />
-                          <input id="dropoffLng" class="input" type="number" step="any" placeholder="Longitude" required />
+                          <input id="dropoffLat" class="input" type="number" min="-90" max="90" step="any" placeholder="Latitude" required />
+                          <input id="dropoffLng" class="input" type="number" min="-180" max="180" step="any" placeholder="Longitude" required />
                         </div>
                       </div>
                     </div>
@@ -461,6 +453,33 @@
               </div>
               <div id="riderRecentRides" class="grid lg:grid-cols-2 2xl:grid-cols-3 gap-4 mt-6"></div>
             </div>
+
+            <div class="grid xl:grid-cols-2 gap-6 mt-6">
+              <div class="glass rounded-[28px] p-5 sm:p-7">
+                <div class="text-sm text-gray-500">Wallet</div>
+                <h3 class="text-2xl font-black mt-1">Ride balance</h3>
+                <div id="walletBalance" class="text-3xl font-black text-green-400 mt-4">Rs —</div>
+                <form onsubmit="topUpWallet(event)" class="mt-5 grid sm:grid-cols-[1fr_auto] gap-3">
+                  <input id="topUpAmount" class="input" type="number" min="0.01" step="0.01" placeholder="Amount to add (Rs)" required />
+                  <button class="btn px-6 rounded-xl bg-green-400 text-black font-black">Add funds</button>
+                </form>
+                <p class="text-xs text-gray-500 mt-3">Ride payments are charged to this wallet.</p>
+              </div>
+
+              <div class="glass rounded-[28px] p-5 sm:p-7">
+                <div class="text-sm text-gray-500">Driver onboarding</div>
+                <h3 class="text-2xl font-black mt-1">Apply to drive</h3>
+                <p class="text-sm text-gray-500 mt-2">Submit your license and vehicle details for admin approval.</p>
+                <form onsubmit="applyAsDriver(event)" class="mt-5 grid sm:grid-cols-2 gap-3">
+                  <input id="driverLicenseNumber" class="input" placeholder="License number" required />
+                  <input id="driverVehicleType" class="input" placeholder="Vehicle type" required />
+                  <input id="driverVehicleModel" class="input" placeholder="Vehicle model" required />
+                  <input id="driverPlateNumber" class="input" placeholder="Plate number" required />
+                  <input id="driverVehicleColour" class="input sm:col-span-2" placeholder="Vehicle colour" required />
+                  <button class="btn sm:col-span-2 py-3 rounded-xl bg-white/10 font-black">Submit driver application</button>
+                </form>
+              </div>
+            </div>
           </div>
 
           <!-- DRIVER -->
@@ -469,10 +488,12 @@
               <div class="glass rounded-[28px] p-6">
                 <div class="text-sm text-gray-500">Driver status</div>
                 <h2 class="text-2xl font-black mt-1">Availability</h2>
-                <p class="text-gray-500 text-sm mt-2">Toggle to receive available ride requests.</p>
-                <button onclick="toggleAvailability()" id="availabilityBtn" class="btn w-full mt-6 py-4 rounded-2xl bg-white/5 font-black">
-                  Toggle availability
-                </button>
+                <p id="driverProfileStatus" class="text-gray-500 text-sm mt-2">Loading driver profile…</p>
+                <div id="driverAvailabilityControls" class="grid grid-cols-2 gap-3 mt-6">
+                  <button onclick="setDriverAvailability(true)" id="goOnlineBtn" class="btn py-4 rounded-2xl bg-green-400 text-black font-black">Go online</button>
+                  <button onclick="setDriverAvailability(false)" id="goOfflineBtn" class="btn py-4 rounded-2xl bg-white/10 font-black">Go offline</button>
+                </div>
+                <div id="driverAvailabilityStatus" class="text-xs text-gray-500 mt-3" aria-live="polite">Availability not loaded.</div>
               </div>
 
               <div class="glass rounded-[28px] p-6 xl:col-span-2">
@@ -485,8 +506,8 @@
                 </div>
 
                 <form onsubmit="updateDriverLocation(event)" class="mt-6 grid sm:grid-cols-[1fr_1fr_auto] gap-3">
-                  <input id="driverLat" class="input" type="number" step="any" placeholder="Latitude" required />
-                  <input id="driverLng" class="input" type="number" step="any" placeholder="Longitude" required />
+                  <input id="driverLat" class="input" type="number" min="-90" max="90" step="any" placeholder="Latitude" required />
+                  <input id="driverLng" class="input" type="number" min="-180" max="180" step="any" placeholder="Longitude" required />
                   <button class="btn px-6 rounded-xl bg-green-400 text-black font-black">Update</button>
                 </form>
               </div>
@@ -496,10 +517,10 @@
               <div class="glass rounded-[28px] p-5 sm:p-7">
                 <div class="flex items-center justify-between gap-4">
                   <div>
-                    <div class="text-sm text-gray-500">Nearby requests</div>
-                    <h3 class="text-2xl font-black mt-1">Available rides</h3>
+                    <div class="text-sm text-gray-500">Assigned to you</div>
+                    <h3 class="text-2xl font-black mt-1">Ride requests</h3>
                   </div>
-                  <button onclick="loadAvailableRides()" class="text-green-400 font-bold text-sm">Refresh</button>
+                  <button onclick="loadMyRides()" class="text-green-400 font-bold text-sm">Refresh</button>
                 </div>
                 <div id="availableRides" class="space-y-4 mt-6"></div>
               </div>
@@ -540,14 +561,11 @@
                   <div class="text-sm text-gray-500">Selected ride</div>
                   <h2 class="text-3xl font-black mt-1">Ride details</h2>
                 </div>
-                <div class="flex gap-2">
-                  <input id="rideDetailIdInput" class="input !w-36" placeholder="Ride ID" />
-                  <button onclick="loadRideDetailByInput()" class="btn px-4 rounded-xl bg-white/10 font-bold">Load</button>
-                </div>
+                <div class="text-xs text-gray-500">Choose a ride from your history to view details.</div>
               </div>
 
               <div id="rideDetailContent" class="mt-7 soft rounded-2xl p-5 min-h-[380px] flex items-center justify-center text-center text-gray-500">
-                Select a ride from your ride list or enter a ride ID.
+                Select a ride from your ride list.
               </div>
             </div>
 
@@ -571,18 +589,26 @@
   </div>
 
   <script>
-    const API_BASE = "http://localhost:8080";
 
-    const api = axios.create({
-      baseURL: API_BASE,
-      headers: { "Content-Type": "application/json" }
-    });
+  const API_BASE = window.location.origin;
 
-    api.interceptors.request.use((config) => {
-      const token = localStorage.getItem("token");
-      if (token) config.headers.Authorization = `Bearer ${token}`;
-      return config;
-    });
+  const api = axios.create({
+    baseURL: API_BASE,
+    headers: {
+      "Content-Type": "application/json"
+    }
+  });
+
+  api.interceptors.request.use((config) => {
+    const token = localStorage.getItem("token");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  });
+
 
     api.interceptors.response.use(
       (response) => response,
@@ -598,7 +624,8 @@
     let currentRole = localStorage.getItem("role");
     let selectedRideId = null;
     let ridesCache = [];
-    let driverAvailable = false;
+    let driverAvailable = null;
+    let driverProfileApproved = false;
 
     function getData(response) {
       return response?.data?.data;
@@ -663,37 +690,37 @@
 
         if (!possibleRole) return null;
 
-        return String(possibleRole).replace("ROLE_", "").toUpperCase();
+        return normalizeRole(possibleRole);
       } catch {
         return null;
       }
+    }
+
+    function normalizeRole(role) {
+      const normalized = String(role || "").replace("ROLE_", "").toUpperCase();
+      return normalized === "USER" ? "RIDER" : normalized;
     }
 
     async function login(event) {
       event.preventDefault();
 
       try {
-        const response = await api.post("/api/auth/login", {
+        const response = await api.post("/api/v1/auth/login", {
           email: document.getElementById("loginEmail").value.trim(),
           password: document.getElementById("loginPassword").value
         });
 
-        const token = getData(response)?.token;
+        const token = getData(response);
 
         if (!token) {
-          throw new Error("Login succeeded but no token was found in response.data.data.token.");
+          throw new Error("Login succeeded but the API did not return an access token.");
         }
 
-        const role = decodeJwtRole(token);
+        const role = normalizeRole(decodeJwtRole(token) || "USER");
 
         localStorage.setItem("token", token);
-
-        if (role) {
-          localStorage.setItem("role", role);
-          currentRole = role;
-        } else {
-          currentRole = localStorage.getItem("role") || "RIDER";
-        }
+        localStorage.setItem("role", role);
+        currentRole = role;
 
         toast(response.data.message || "Logged in successfully.");
         enterApp();
@@ -705,21 +732,15 @@
     async function register(event) {
       event.preventDefault();
 
-      const role = document.getElementById("regRole").value;
-
       try {
-        const response = await api.post("/api/auth/register", {
+        const response = await api.post("/api/v1/auth/signup", {
           name: document.getElementById("regName").value.trim(),
           email: document.getElementById("regEmail").value.trim(),
           password: document.getElementById("regPassword").value,
-          phone: document.getElementById("regPhone").value.trim(),
-          role
+          phoneNo: document.getElementById("regPhone").value.trim()
         });
 
-        localStorage.setItem("role", role);
-        currentRole = role;
-
-        toast(response.data.message || "Registration successful. Please log in.");
+        toast(response.data.message || "Rider account created. Sign in to continue.");
         document.getElementById("loginEmail").value = document.getElementById("regEmail").value;
         switchAuthTab("login");
       } catch (error) {
@@ -744,22 +765,41 @@
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      currentRole = localStorage.getItem("role") || decodeJwtRole(token) || "RIDER";
+      currentRole = normalizeRole(localStorage.getItem("role") || decodeJwtRole(token) || "USER");
       localStorage.setItem("role", currentRole);
 
       document.getElementById("authScreen").classList.add("hidden");
       document.getElementById("appScreen").classList.remove("hidden");
       document.getElementById("sidebarRole").textContent = currentRole;
 
-      document.getElementById("riderDashboard").classList.toggle("hidden", currentRole !== "RIDER");
+      document.getElementById("riderDashboard").classList.toggle("hidden", currentRole === "DRIVER");
       document.getElementById("driverDashboard").classList.toggle("hidden", currentRole !== "DRIVER");
 
       showPage("dashboard");
+      checkBackendStatus();
       loadMyRides();
 
+      if (currentRole !== "DRIVER") loadWalletBalance();
       if (currentRole === "DRIVER") {
-        loadAvailableRides();
         loadDriverProfile();
+      }
+    }
+
+    async function checkBackendStatus() {
+      const authStatus = document.getElementById("authApiStatus");
+      const statusText = document.getElementById("apiStatusText");
+      const statusDot = document.getElementById("apiStatusDot");
+      try {
+        const response = await api.get("/actuator/health");
+        const isUp = response.data?.status === "UP";
+        if (!isUp) throw new Error("Health check did not report UP.");
+        if (authStatus) authStatus.textContent = "Backend connected";
+        if (statusText) statusText.textContent = "Connected";
+        if (statusDot) statusDot.className = "h-2 w-2 bg-green-400 rounded-full";
+      } catch {
+        if (authStatus) authStatus.textContent = "Backend unavailable";
+        if (statusText) statusText.textContent = "Unavailable";
+        if (statusDot) statusDot.className = "h-2 w-2 bg-red-400 rounded-full";
       }
     }
 
@@ -802,10 +842,12 @@
 
     async function refreshCurrentPage() {
       await loadMyRides();
+      await checkBackendStatus();
 
       if (currentRole === "DRIVER") {
-        await loadAvailableRides();
         await loadDriverProfile();
+      } else {
+        await loadWalletBalance();
       }
 
       if (selectedRideId) {
@@ -819,12 +861,12 @@
       event.preventDefault();
 
       try {
-        const response = await api.post("/api/rides/request", {
+        const response = await api.post("/api/v1/rides/book", {
           pickupLatitude: Number(document.getElementById("pickupLat").value),
           pickupLongitude: Number(document.getElementById("pickupLng").value),
+          dropLatitude: Number(document.getElementById("dropoffLat").value),
+          dropLongitude: Number(document.getElementById("dropoffLng").value),
           pickupAddress: document.getElementById("pickupAddress").value.trim(),
-          dropoffLatitude: Number(document.getElementById("dropoffLat").value),
-          dropoffLongitude: Number(document.getElementById("dropoffLng").value),
           dropoffAddress: document.getElementById("dropoffAddress").value.trim()
         });
 
@@ -838,7 +880,10 @@
 
     async function loadMyRides() {
       try {
-        const response = await api.get("/api/rides/my-rides");
+        const historyPath = currentRole === "DRIVER"
+          ? "/api/v1/rides/history/driver"
+          : "/api/v1/rides/history/rider";
+        const response = await api.get(historyPath);
         const data = getData(response);
 
         ridesCache = Array.isArray(data) ? data : [];
@@ -846,7 +891,14 @@
         renderAllRides();
         renderActiveRide();
 
-        if (currentRole === "DRIVER") renderDriverActiveRide();
+        if (currentRole === "DRIVER") {
+          if (ridesCache.some(ride => ["REQUESTED", "ACCEPTED", "STARTED"].includes(getRideStatus(ride)))) {
+            driverAvailable = false;
+            renderAvailabilityStatus();
+          }
+          renderDriverAssignedRides();
+          renderDriverActiveRide();
+        }
       } catch (error) {
         toast(getErrorMessage(error), "error");
       }
@@ -868,7 +920,7 @@
       const id = getRideId(ride);
       const status = getRideStatus(ride);
       const pickup = ride?.pickupAddress ?? "Pickup";
-      const dropoff = ride?.dropoffAddress ?? "Destination";
+      const dropoff = ride?.dropAddress ?? "Destination";
       const fare = getFare(ride);
 
       return `
@@ -938,7 +990,7 @@
 
           <div class="mt-4 pt-4 border-t border-white/10">
             <div class="text-xs text-gray-500">Destination</div>
-            <div class="font-semibold mt-1">${escapeHtml(active.dropoffAddress ?? "Destination")}</div>
+            <div class="font-semibold mt-1">${escapeHtml(active.dropAddress ?? "Destination")}</div>
           </div>
 
           <button onclick="openRide(${JSON.stringify(id)})" class="btn w-full mt-5 py-3 rounded-xl bg-green-400 text-black font-black">
@@ -948,52 +1000,39 @@
       `;
     }
 
-    async function loadAvailableRides() {
+    function renderDriverAssignedRides() {
       const container = document.getElementById("availableRides");
-      container.innerHTML = `<div class="text-gray-500 soft rounded-2xl p-6 text-center">Loading rides...</div>`;
-
-      try {
-        const response = await api.get("/api/driver/available");
-        const data = getData(response);
-        const rides = Array.isArray(data) ? data : [];
-
-        if (!rides.length) {
-          container.innerHTML = `<div class="text-gray-500 soft rounded-2xl p-6 text-center">No available ride requests.</div>`;
-          return;
-        }
-
-        container.innerHTML = rides.map(ride => {
-          const id = getRideId(ride);
-          const status = getRideStatus(ride);
-
-          return `
-            <div class="soft rounded-2xl p-5">
-              <div class="flex justify-between gap-4">
-                <div>
-                  <div class="text-xs text-gray-500">Ride #${id}</div>
-                  <div class="font-black mt-1">${escapeHtml(ride.pickupAddress ?? "Pickup")}</div>
-                  <div class="text-sm text-gray-500 mt-1">→ ${escapeHtml(ride.dropoffAddress ?? "Destination")}</div>
-                </div>
-                <span class="status ${status}">${status}</span>
-              </div>
-
-              <button onclick="acceptRide(${JSON.stringify(id)})"
-                class="btn w-full mt-5 py-3 rounded-xl bg-green-400 text-black font-black">
-                Accept ride
-              </button>
-            </div>
-          `;
-        }).join("");
-      } catch (error) {
-        container.innerHTML = `<div class="text-red-400 soft rounded-2xl p-6 text-center">${escapeHtml(getErrorMessage(error))}</div>`;
+      const requests = ridesCache.filter(ride => getRideStatus(ride) === "REQUESTED");
+      if (!requests.length) {
+        container.innerHTML = `<div class="text-gray-500 soft rounded-2xl p-6 text-center">No assigned ride requests.</div>`;
+        return;
       }
+      container.innerHTML = requests.map(ride => {
+        const id = getRideId(ride);
+        return `
+          <div class="soft rounded-2xl p-5">
+            <div class="flex justify-between gap-4">
+              <div>
+                <div class="text-xs text-gray-500">Ride #${id}</div>
+                <div class="font-black mt-1">${escapeHtml(ride.pickupAddress ?? "Pickup")}</div>
+                <div class="text-sm text-gray-500 mt-1">→ ${escapeHtml(ride.dropAddress ?? "Destination")}</div>
+              </div>
+              <span class="status REQUESTED">REQUESTED</span>
+            </div>
+            <button onclick="acceptRide(${JSON.stringify(id)})"
+              class="btn w-full mt-5 py-3 rounded-xl bg-green-400 text-black font-black">
+              Accept assigned ride
+            </button>
+          </div>
+        `;
+      }).join("");
     }
 
     async function acceptRide(id) {
       try {
-        const response = await api.put(`/api/rides/${id}/accept`);
+        const response = await api.put(`/api/v1/rides/accept/${id}`);
         toast(response.data.message || "Ride accepted.");
-        await Promise.all([loadMyRides(), loadAvailableRides()]);
+        await loadMyRides();
       } catch (error) {
         toast(getErrorMessage(error), "error");
       }
@@ -1001,7 +1040,7 @@
 
     function renderDriverActiveRide() {
       const box = document.getElementById("driverActiveRide");
-      const ride = ridesCache.find(r => ["ACCEPTED", "IN_PROGRESS"].includes(getRideStatus(r)));
+      const ride = ridesCache.find(r => ["REQUESTED", "ACCEPTED", "STARTED"].includes(getRideStatus(r)));
 
       if (!ride) {
         box.innerHTML = `<div><div class="text-3xl mb-3">🛞</div><div>No active ride assigned.</div></div>`;
@@ -1013,6 +1052,15 @@
 
       let action = "";
 
+      if (status === "REQUESTED") {
+        action = `
+          <button onclick="acceptRide(${JSON.stringify(id)})"
+            class="btn w-full mt-5 py-3 rounded-xl bg-green-400 text-black font-black">
+            Accept assigned ride
+          </button>
+        `;
+      }
+
       if (status === "ACCEPTED") {
         action = `
           <button onclick="startRide(${JSON.stringify(id)})"
@@ -1022,7 +1070,7 @@
         `;
       }
 
-      if (status === "IN_PROGRESS") {
+      if (status === "STARTED") {
         action = `
           <button onclick="completeRide(${JSON.stringify(id)})"
             class="btn w-full mt-5 py-3 rounded-xl bg-green-400 text-black font-black">
@@ -1041,7 +1089,7 @@
             <span class="status ${status}">${status}</span>
           </div>
 
-          <div class="text-sm text-gray-400 mt-4">→ ${escapeHtml(ride.dropoffAddress ?? "Destination")}</div>
+          <div class="text-sm text-gray-400 mt-4">→ ${escapeHtml(ride.dropAddress ?? "Destination")}</div>
           ${action}
           <button onclick="cancelRide(${JSON.stringify(id)})" class="btn w-full mt-2 py-3 rounded-xl bg-red-500/10 text-red-400 font-bold">
             Cancel ride
@@ -1052,7 +1100,7 @@
 
     async function startRide(id) {
       try {
-        const response = await api.put(`/api/rides/${id}/start`);
+        const response = await api.put(`/api/v1/rides/start/${id}`);
         toast(response.data.message || "Ride started.");
         await loadMyRides();
       } catch (error) {
@@ -1062,7 +1110,9 @@
 
     async function completeRide(id) {
       try {
-        const response = await api.put(`/api/rides/${id}/complete`);
+        const response = await api.put(`/api/v1/rides/complete/${id}`);
+        driverAvailable = true;
+        renderAvailabilityStatus();
         toast(response.data.message || "Ride completed.");
         await loadMyRides();
       } catch (error) {
@@ -1072,7 +1122,11 @@
 
     async function cancelRide(id) {
       try {
-        const response = await api.put(`/api/rides/${id}/cancel`);
+        const response = await api.put(`/api/v1/rides/cancel/${id}`);
+        if (currentRole === "DRIVER") {
+          driverAvailable = true;
+          renderAvailabilityStatus();
+        }
         toast(response.data.message || "Ride cancelled.");
         await loadMyRides();
         if (selectedRideId == id) await loadRideDetail(id);
@@ -1081,41 +1135,47 @@
       }
     }
 
-    async function toggleAvailability() {
+    async function setDriverAvailability(isAvailable) {
+      if (!driverProfileApproved) {
+        toast("Your driver profile must be approved before changing availability.", "error");
+        return;
+      }
       try {
-        const response = await api.put("/api/driver/availability");
-        driverAvailable = !driverAvailable;
-        renderAvailabilityButton();
-        toast(response.data.message || "Availability updated.");
+        const response = await api.post("/api/v1/drivers/availability", null, { params: { isAvailable } });
+        driverAvailable = isAvailable;
+        renderAvailabilityStatus();
+        toast(response.data.message || `You are now ${isAvailable ? "online" : "offline"}.`);
       } catch (error) {
         toast(getErrorMessage(error), "error");
       }
     }
 
-    function renderAvailabilityButton() {
-      const btn = document.getElementById("availabilityBtn");
-      btn.textContent = driverAvailable ? "● Available for rides" : "○ Not available";
-      btn.className = `btn w-full mt-6 py-4 rounded-2xl font-black ${
-        driverAvailable
-          ? "bg-green-400 text-black"
-          : "bg-white/5 text-gray-300"
-      }`;
+    function renderAvailabilityStatus() {
+      const status = document.getElementById("driverAvailabilityStatus");
+      status.textContent = !driverProfileApproved
+        ? "Availability is locked until an administrator approves your driver profile."
+        : driverAvailable === null
+          ? "Choose Go online or Go offline to sync your availability."
+        : driverAvailable ? "You are online and eligible for ride matching." : "You are offline.";
+      document.getElementById("goOnlineBtn").disabled = !driverProfileApproved || driverAvailable === true;
+      document.getElementById("goOfflineBtn").disabled = !driverProfileApproved || driverAvailable === false;
     }
 
     async function loadDriverProfile() {
       try {
-        const response = await api.get("/api/driver/profile");
+        const response = await api.post("/api/v1/drivers/me");
         const data = getData(response);
-
-        if (typeof data?.available === "boolean") {
-          driverAvailable = data.available;
-        } else if (typeof data?.availability === "boolean") {
-          driverAvailable = data.availability;
-        }
-
-        renderAvailabilityButton();
-      } catch {
-        renderAvailabilityButton();
+        driverProfileApproved = data?.status === "APPROVED";
+        document.getElementById("driverProfileStatus").textContent =
+          `Driver application: ${data?.status || "status unavailable"}.`;
+        driverAvailable = null;
+        renderAvailabilityStatus();
+      } catch (error) {
+        document.getElementById("driverProfileStatus").textContent =
+          `Could not load driver profile: ${getErrorMessage(error)}`;
+        driverProfileApproved = false;
+        driverAvailable = null;
+        renderAvailabilityStatus();
       }
     }
 
@@ -1126,8 +1186,10 @@
       const longitude = Number(document.getElementById("driverLng").value);
 
       try {
-        const response = await api.put(
-          `/api/driver/location?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}`
+        const response = await api.post(
+          "/api/v1/drivers/location",
+          null,
+          { params: { latitude, longitude } }
         );
 
         toast(response.data.message || "Location updated.");
@@ -1138,19 +1200,7 @@
 
     function openRide(id) {
       selectedRideId = id;
-      document.getElementById("rideDetailIdInput").value = id ?? "";
       showPage("rideDetail");
-      loadRideDetail(id);
-    }
-
-    function loadRideDetailByInput() {
-      const id = document.getElementById("rideDetailIdInput").value.trim();
-      if (!id) {
-        toast("Enter a ride ID.", "error");
-        return;
-      }
-
-      selectedRideId = id;
       loadRideDetail(id);
     }
 
@@ -1158,12 +1208,9 @@
       const content = document.getElementById("rideDetailContent");
       const paymentBox = document.getElementById("paymentBox");
 
-      content.innerHTML = `<div class="text-gray-500">Loading ride...</div>`;
-      paymentBox.innerHTML = `<div class="text-gray-500">Loading payment...</div>`;
-
       try {
-        const response = await api.get(`/api/rides/${id}`);
-        const ride = getData(response);
+        const ride = ridesCache.find(item => String(getRideId(item)) === String(id));
+        if (!ride) throw new Error("Ride not found in your account history. Refresh your rides and try again.");
         const status = getRideStatus(ride);
         const fare = getFare(ride);
 
@@ -1173,7 +1220,7 @@
               <div>
                 <div class="text-xs text-gray-500">Ride #${getRideId(ride) ?? id}</div>
                 <div class="text-2xl font-black mt-1">${escapeHtml(ride?.pickupAddress ?? "Pickup")}</div>
-                <div class="text-gray-400 mt-2">→ ${escapeHtml(ride?.dropoffAddress ?? "Destination")}</div>
+                <div class="text-gray-400 mt-2">→ ${escapeHtml(ride?.dropAddress ?? "Destination")}</div>
               </div>
               <span class="status ${status}">${status}</span>
             </div>
@@ -1189,7 +1236,7 @@
               <div class="soft rounded-2xl p-4">
                 <div class="text-xs text-gray-500">Drop-off coordinates</div>
                 <div class="font-semibold mt-2">
-                  ${ride?.dropoffLatitude ?? "—"}, ${ride?.dropoffLongitude ?? "—"}
+                  ${ride?.dropLatitude ?? "—"}, ${ride?.dropLongitude ?? "—"}
                 </div>
               </div>
 
@@ -1220,38 +1267,48 @@
         await loadPayment(id, status);
       } catch (error) {
         content.innerHTML = `<div class="text-red-400">${escapeHtml(getErrorMessage(error))}</div>`;
-        paymentBox.innerHTML = `<div class="text-gray-500">Payment unavailable.</div>`;
+        paymentBox.innerHTML = `<div class="text-gray-500">Payment information unavailable.</div>`;
       }
     }
 
     async function loadPayment(id, rideStatus) {
       const paymentBox = document.getElementById("paymentBox");
 
+      if (currentRole !== "RIDER") {
+        paymentBox.innerHTML = `<div class="text-gray-500">Payment details are available to the rider.</div>`;
+        return;
+      }
+
       try {
-        const response = await api.get(`/api/payments/ride/${id}`);
-        const payment = getData(response);
+        const response = await api.get("/api/v1/payments/history");
+        const history = getData(response);
+        const payment = Array.isArray(history)
+          ? history.find(item => String(item.rideId) === String(id))
+          : null;
 
         paymentBox.innerHTML = paymentMarkup(id, rideStatus, payment);
       } catch (error) {
-        const notFound = error?.response?.status === 404;
-
-        if (notFound || rideStatus === "COMPLETED") {
-          paymentBox.innerHTML = paymentMarkup(id, rideStatus, null);
-        } else {
-          paymentBox.innerHTML = `
-            <div class="text-left w-full">
-              <div class="text-red-400 font-bold">Could not load payment</div>
-              <div class="text-sm text-gray-500 mt-2">${escapeHtml(getErrorMessage(error))}</div>
-            </div>
-          `;
-        }
+        paymentBox.innerHTML = `
+          <div class="text-left w-full">
+            <div class="text-red-400 font-bold">Could not load payment history</div>
+            <div class="text-sm text-gray-500 mt-2">${escapeHtml(getErrorMessage(error))}</div>
+          </div>
+        `;
       }
     }
 
     function paymentMarkup(id, rideStatus, payment) {
-      const status = payment?.status ?? payment?.paymentStatus ?? "PENDING";
-      const method = payment?.paymentMethod ?? "CASH";
-      const amount = payment?.amount ?? payment?.fare ?? null;
+      const status = payment?.status ?? "UNPAID";
+      const amount = payment?.amount ?? getFare(ridesCache.find(item => String(getRideId(item)) === String(id)));
+      const paymentNote = status === "REFUNDED"
+        ? "The payment has been returned to your wallet."
+        : rideStatus === "CANCELLED"
+          ? "Cancelled rides cannot be paid."
+          : rideStatus !== "COMPLETED"
+            ? "Payment becomes available after the ride is completed."
+            : status === "UNPAID"
+              ? "Top up your wallet before paying."
+              : "";
 
       return `
         <div class="text-left w-full">
@@ -1260,7 +1317,7 @@
               <div class="text-xs text-gray-500">Status</div>
               <div class="text-xl font-black mt-1 ${status}">${status}</div>
             </div>
-            <div class="soft rounded-xl px-3 py-2 text-xs font-bold">${escapeHtml(method)}</div>
+            <div class="soft rounded-xl px-3 py-2 text-xs font-bold">Wallet</div>
           </div>
 
           <div class="mt-5 pt-5 border-t border-white/10">
@@ -1271,28 +1328,98 @@
           </div>
 
           ${
-            currentRole === "RIDER" && rideStatus === "COMPLETED" && status !== "COMPLETED"
+            rideStatus === "COMPLETED" && status === "UNPAID"
               ? `<button onclick="payRide(${JSON.stringify(id)})"
                   class="btn w-full mt-6 py-3.5 rounded-xl bg-green-400 text-black font-black">
-                  Pay with cash
+                  Pay with wallet
                  </button>`
               : ""
           }
 
           ${
-            rideStatus !== "COMPLETED"
-              ? `<div class="mt-5 text-xs text-gray-500">Payment becomes available after the ride is completed.</div>`
+            rideStatus === "COMPLETED" && status === "COMPLETED"
+              ? `<button onclick="refundRide(${JSON.stringify(id)})"
+                  class="btn w-full mt-3 py-3 rounded-xl bg-white/10 font-bold">
+                  Refund to wallet
+                 </button>`
               : ""
           }
+
+          ${paymentNote ? `<div class="mt-5 text-xs text-gray-500">${paymentNote}</div>` : ""}
         </div>
       `;
     }
 
     async function payRide(id) {
       try {
-        const response = await api.post(`/api/payments/pay/${id}?paymentMethod=CASH`);
+        const response = await api.post(`/api/v1/payments/pay/${id}`);
         toast(response.data.message || "Payment completed.");
-        await loadRideDetail(id);
+        await Promise.all([loadWalletBalance(), loadRideDetail(id)]);
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    async function refundRide(id) {
+      try {
+        const response = await api.post(`/api/v1/payments/refund/${id}`);
+        toast(response.data.message || "Payment refunded to your wallet.");
+        await Promise.all([loadWalletBalance(), loadRideDetail(id)]);
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    async function loadWalletBalance() {
+      try {
+        const response = await api.get("/api/v1/payments/balance");
+        const balance = Number(getData(response));
+        if (!Number.isFinite(balance)) throw new Error("The API returned an invalid wallet balance.");
+        document.getElementById("walletBalance").textContent = `Rs ${balance.toFixed(2)}`;
+      } catch (error) {
+        const walletBalance = document.getElementById("walletBalance");
+        if (error?.response?.status === 404) {
+          walletBalance.textContent = "No wallet yet — add funds to create one";
+        } else {
+          walletBalance.textContent = "Balance unavailable";
+          toast(getErrorMessage(error), "error");
+        }
+      }
+    }
+
+    async function topUpWallet(event) {
+      event.preventDefault();
+      const amount = Number(document.getElementById("topUpAmount").value);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        toast("Enter an amount greater than zero.", "error");
+        return;
+      }
+      try {
+        const response = await api.post("/api/v1/payments/topup", null, { params: { amount } });
+        toast(response.data.message || "Wallet topped up.");
+        event.target.reset();
+        await loadWalletBalance();
+      } catch (error) {
+        toast(getErrorMessage(error), "error");
+      }
+    }
+
+    async function applyAsDriver(event) {
+      event.preventDefault();
+      try {
+        const response = await api.post("/api/v1/drivers/register", {
+          licenseNumber: document.getElementById("driverLicenseNumber").value.trim(),
+          model: document.getElementById("driverVehicleModel").value.trim(),
+          plateNumber: document.getElementById("driverPlateNumber").value.trim(),
+          colour: document.getElementById("driverVehicleColour").value.trim(),
+          vehicleType: document.getElementById("driverVehicleType").value.trim()
+        });
+        const profile = getData(response);
+        if (!profile) throw new Error("The API did not return the driver application.");
+        localStorage.setItem("role", "DRIVER");
+        currentRole = "DRIVER";
+        toast("Driver application submitted. Admin approval is required before ride matching.");
+        enterApp();
       } catch (error) {
         toast(getErrorMessage(error), "error");
       }
@@ -1308,6 +1435,7 @@
     }
 
     // Start application
+    checkBackendStatus();
     if (localStorage.getItem("token")) {
       enterApp();
     }

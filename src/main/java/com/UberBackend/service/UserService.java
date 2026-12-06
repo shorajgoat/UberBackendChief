@@ -11,6 +11,7 @@ import com.UberBackend.exceptions.DuplicateResourceException;
 import com.UberBackend.exceptions.ResourceNotFoundException;
 import com.UberBackend.exceptions.InvalidCredentialsException;
 import com.UberBackend.repository.UserRepository;
+import com.UberBackend.enums.Role;
 
 @Service
 public class UserService {
@@ -29,7 +30,7 @@ public User Signup(UserRequestDto dto) {
 	user.setEmail(dto.getEmail());
 	user.setName(dto.getName());
 	user.setPhoneNo(dto.getPhoneNo());
-	user.setRole(dto.getRole());
+	user.setRole(Role.USER);
 	user.setPassword(encoder.encode(dto.getPassword()));
 	return userRepo.save(user);
 

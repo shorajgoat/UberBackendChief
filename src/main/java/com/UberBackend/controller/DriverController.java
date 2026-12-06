@@ -22,6 +22,9 @@ import com.UberBackend.repository.VehicleRepository;
 import com.UberBackend.service.DriverService;
 import com.UberBackend.utils.JwtUtil;
 import com.UberBackend.Entity.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("api/v1/drivers")
@@ -43,7 +46,7 @@ public class DriverController {
 @PostMapping("/register")
 public ResponseEntity<ApiResponseDto<DriverProfileResponseDto>>register(
 		@RequestHeader ("Authorization") String authHeader,
-		@RequestBody DriverProfileRequestDto dto){
+		@Valid @RequestBody DriverProfileRequestDto dto){
 	String email=extractEmail(authHeader);
 	DriverProfileResponseDto response=driverService.register(email, dto);
 	return ResponseEntity.status(HttpStatus.CREATED)
@@ -70,7 +73,6 @@ DriverLocation location=locationRepo.findByUserId(user.getId()).orElseThrow();
 location.setLatitude(latitude);
 location.setLongitude(longitude);
 location.setUser(user);
-location.setIsAvailable(true);
 locationRepo.save(location);
 return ResponseEntity.status(HttpStatus.OK)
 		.body(ApiResponseDto.success("Updated location"));
@@ -92,6 +94,7 @@ public ResponseEntity<ApiResponseDto<String>>updateAvailability
 
 
 @PutMapping("/approve/{id}")
+@PreAuthorize("hasRole('ADMIN')")
 public ResponseEntity<ApiResponseDto<DriverProfileResponseDto>>approve
 (@RequestHeader ("Authorization") String authHeader,
 @PathVariable long id){
@@ -104,6 +107,7 @@ public ResponseEntity<ApiResponseDto<DriverProfileResponseDto>>approve
 
 
 @PutMapping("/reject/{id}")
+@PreAuthorize("hasRole('ADMIN')")
 public ResponseEntity<ApiResponseDto<DriverProfileResponseDto>>reject
 (@RequestHeader ("Authorization")String authHeader,
 @PathVariable long id){

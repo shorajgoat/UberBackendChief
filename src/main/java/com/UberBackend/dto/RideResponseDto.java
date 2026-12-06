@@ -1,6 +1,7 @@
 package com.UberBackend.dto;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 import com.UberBackend.enums.*;
 
@@ -15,7 +16,7 @@ public class RideResponseDto {
 	    private Double dropLatitude;
 	    private Double dropLongitude;
 	    private RideStatus status;
-	    private Double fare;
+	    private BigDecimal fare;
 	    private Double distanceKm;
 	    private LocalDateTime requestedAt;
 	    private LocalDateTime startedAt;
@@ -28,7 +29,7 @@ public class RideResponseDto {
 
 		public RideResponseDto(Long id, String riderName, String driverName, String pickupAddress, String dropAddress,
 				Double pickupLatitude, Double pickupLongitude, Double dropLatitude, Double dropLongitude,
-				RideStatus status, Double fare, Double distanceKm, LocalDateTime requestedAt, LocalDateTime startedAt,
+				RideStatus status, BigDecimal fare, Double distanceKm, LocalDateTime requestedAt, LocalDateTime startedAt,
 				LocalDateTime completedAt) {
 			super();
 			this.id = id;
@@ -129,11 +130,11 @@ public class RideResponseDto {
 			this.status = status;
 		}
 
-		public Double getFare() {
+		public BigDecimal getFare() {
 			return fare;
 		}
 
-		public void setFare(Double fare) {
+		public void setFare(BigDecimal fare) {
 			this.fare = fare;
 		}
 

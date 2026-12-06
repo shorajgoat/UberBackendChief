@@ -1,24 +1,25 @@
 package com.UberBackend.dto;
 
-import com.UberBackend.enums.Role;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 
 public class UserRequestDto {
-	private  String phoneNo;
-	private  String email;
-	private String name;
-	private  String password;
+	@NotBlank @Size(max=20) private  String phoneNo;
+	@Email @NotBlank private  String email;
+	@NotBlank @Size(max=100) private String name;
+	@NotBlank @Size(min=6,max=100) private  String password;
 	
-	public Role role;
 public UserRequestDto() {
 	
 }
-	public UserRequestDto(String phoneNo, String email, String name, String password, Role role) {
+	public UserRequestDto(String phoneNo, String email, String name, String password) {
 		
 		this.phoneNo = phoneNo;
 		this.email = email;
 		this.name = name;
 		this.password = password;
-		this.role = role;
 	}
 	public String getPhoneNo() {
 		return phoneNo;
@@ -43,12 +44,6 @@ public UserRequestDto() {
 	}
 	public void setPassword(String password) {
 		this.password = password;
-	}
-	public Role getRole() {
-		return role;
-	}
-	public void setRole(Role role) {
-		this.role = role;
 	}
 	
 

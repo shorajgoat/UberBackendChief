@@ -15,6 +15,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name="driver_profiles")
@@ -26,6 +28,7 @@ public class DriverProfile {
 	@JoinColumn(name="user_id",nullable=false)
 	private User user;
 	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	private DriverStatus status;
 	@Column(nullable=false,unique=true)
 	private String license;
